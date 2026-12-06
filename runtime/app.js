@@ -8,6 +8,7 @@ import { loadFonts, text } from './text.js';
 import { renderSoundtrack } from './audio/soundtrack.js';
 import { expandMusic } from './audio/score.js';
 import { encodeMovie } from './encode/encoder.js';
+import { postOutput } from './output.js';
 
 const headless = new URLSearchParams(location.search).has('headless');
 if (headless) document.body.classList.add('headless');
@@ -62,11 +63,6 @@ function contactSheet(m, times, maxCols = 4, thumbW = 480) {
     text(g, `${t.toFixed(2)}s  ${scenesAt(timeline, t).cur.id}`, { x: x + 8, y: y + 4, size: 18, color: '#ddd' });
   });
   return sheet.toDataURL('image/png');
-}
-
-async function postOutput(bytes) {
-  const res = await fetch('/__output', { method: 'POST', body: bytes });
-  if (!res.ok) throw new Error(`saving the output failed: ${res.status} ${await res.text()}`);
 }
 
 async function main() {
