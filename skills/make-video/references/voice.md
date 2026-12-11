@@ -112,7 +112,7 @@ a-1 (ja)
 `said` appears only when `speech` or the dictionary changed the text.
 A line whose clip is older than its text or settings, or that Gemini gave no transcript for, prints `heard: (not heard: …)` with the reason, and `vvv hear` then exits with an error.
 Run `vvv hear` only after `vvv voice` has finished.
-Each transcript is kept in `voice/manifest.json` with a hash of its clip, so the next run transcribes only the clips that changed; `--force` transcribes them all again.
+Each transcript is kept in `voice/heard.json` with a hash of its clip, so the next run transcribes only the clips that changed; `--force` transcribes them all again.
 It is billed to the same project as the voice, at a few hundred tokens a line.
 
 A transcript is a model's hearing, so it can be wrong too.
