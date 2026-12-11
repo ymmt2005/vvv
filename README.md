@@ -6,11 +6,11 @@ Headless Chrome draws every frame from its time alone, encodes it with WebCodecs
 
 ## Setup
 
-Linux x64 and Node.js 24 or later.
+Node.js 24 or later, and the gcloud CLI for the voice.
 
 ```sh
 npm install
-node bin/vvv.js setup   # piper-plus, the Tsukuyomi-chan voice, Noto Sans JP, Playwright Chromium
+node bin/vvv.js setup   # Noto Sans JP and Playwright Chromium
 ```
 
 The downloads go to `~/.cache/vvv`, or `$VVV_CACHE` when it is set (`$XDG_CACHE_HOME/vvv` when only that is set).
@@ -91,7 +91,7 @@ node bin/vvv.js render   my-movie   # write my-movie/out/my-movie.mp4, and its c
 Open it in a browser to watch the movie, with its chapters, full-page and full-screen modes, and the controls in the movie's language.
 
 `node bin/vvv.js help` lists every command and option.
-[`examples/wonderful-day/`](examples/wonderful-day/) is a longer movie: a cartoon with four characters, voiced by one voice at different pitches.
+[`examples/wonderful-day/`](examples/wonderful-day/) is a longer movie: a cartoon with four characters, each speaking with a voice of its own.
 
 The MP4 holds H.264 video and Opus audio.
 Chrome on Linux cannot encode AAC.
@@ -114,12 +114,13 @@ Install it from the marketplace this repository defines:
 To try a local checkout without installing it, start Claude Code with `claude --plugin-dir <path to this repository>`.
 Then ask for a video, or run `/vvv:make-video`.
 
-## Voice engines
+## Voice
 
-- `piper-plus` (default) runs offline and speaks Japanese, English and four more languages in one voice.
-- `google` uses Google Cloud Text-to-Speech with Chirp 3 HD voices, billed to a GCP project.
-
-A per-language pronunciation dictionary in `script.json` fixes names and acronyms that an engine misreads.
+VVV speaks with Google's Gemini TTS on Vertex AI, billed to a GCP project.
+It needs the gcloud CLI, logged in with `gcloud auth application-default login`, and the Vertex AI API enabled in the project.
+It has thousands of voices, native ones in each language; `node bin/vvv.js voices <dir> --lang ja` lists them.
+A line can carry a spoken style, such as "cheerful and friendly", and inline tags such as `<short pause>` or `<laugh>`.
+A per-language pronunciation dictionary in `script.json` fixes names that it misreads.
 See [voice.md](skills/make-video/references/voice.md).
 
 ## How it works
@@ -127,11 +128,11 @@ See [voice.md](skills/make-video/references/voice.md).
 VVV never records a screen or plays anything in real time.
 It computes each frame from its time alone, so Chrome draws the frames one by one, as fast as it can, and the same time always gives the same picture.
 It computes the soundtrack ahead of time in the same way, and Chrome's own encoders turn both into an MP4.
-Apart from Playwright, three.js and the voice engines, every part is VVV's own code: there is no ffmpeg, no audio library and no MP4 library.
+Apart from Playwright, three.js and the voice service, every part is VVV's own code: there is no ffmpeg, no audio library and no MP4 library.
 
 ```mermaid
 flowchart LR
-  script[script.json] --> voice["vvv voice<br/>(piper-plus or Google)"]
+  script[script.json] --> voice["vvv voice<br/>(Gemini TTS)"]
   voice --> clips["voice/*.wav<br/>manifest.json"]
   subgraph chrome[headless Chrome]
     timeline[timeline]
@@ -193,9 +194,6 @@ End-to-end tests render the fixture movies in `test/fixtures/` in headless Chrom
 ## Third-party parts
 
 - [three.js](https://threejs.org/) 0.187.0, in `runtime/vendor/three` (MIT).
-- [piper-plus](https://github.com/ayutaz/piper-plus) 2.1.0 for speech, downloaded by `setup`.
-- The Tsukuyomi-chan zs-v1 voice model, downloaded by `setup`.
-  Every video that uses it must show the credit `Piper Plus:つくよみちゃん`; VVV adds it to the credits card.
-  Read the [model terms](https://huggingface.co/ayousanz/piper-plus-tsukuyomi-chan) before you publish a video.
+- [Gemini TTS](https://docs.cloud.google.com/gemini/platform/models/text-to-speech) on Google Cloud Vertex AI for speech.
 - [Noto Sans JP](https://fonts.google.com/noto/specimen/Noto+Sans+JP) (SIL Open Font License), downloaded by `setup`.
 - [Playwright](https://playwright.dev/) drives headless Chrome.

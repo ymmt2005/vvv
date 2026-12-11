@@ -128,53 +128,41 @@
       "additionalProperties": false,
       "properties": {
         "engine": {
+          "description": "The voice engine. google is the only one, and the default.",
           "enum": [
-            "piper-plus",
             "google"
           ]
-        },
-        "model": {
-          "description": "piper-plus voice model.",
-          "enum": [
-            "tsukuyomi"
-          ]
-        },
-        "lengthScale": {
-          "description": "piper-plus: above 1 slows every line down.",
-          "type": "number",
-          "exclusiveMinimum": 0
-        },
-        "noise": {
-          "description": "piper-plus: how much the delivery varies.",
-          "type": "number",
-          "minimum": 0
         },
         "google": {
           "type": "object",
           "additionalProperties": false,
-          "required": [
-            "project"
-          ],
           "properties": {
             "project": {
-              "description": "The GCP project that pays for the requests.",
+              "description": "The GCP project that pays for the requests. Default: the gcloud CLI's project.",
               "type": "string",
               "minLength": 1
+            },
+            "model": {
+              "description": "The Gemini TTS model. Default: gemini-3.8-flash-tts.",
+              "enum": [
+                "gemini-3.8-flash-tts",
+                "gemini-3.8-flash-lite-tts"
+              ]
             },
             "voice": {
-              "description": "A Chirp 3 HD voice name, such as Charon or Kore.",
+              "description": "A voice name, such as Charon or Kore.",
               "type": "string",
               "minLength": 1
             },
-            "speakingRate": {
-              "type": "number",
-              "minimum": 0.25,
-              "maximum": 2
+            "style": {
+              "description": "How to deliver every line, such as \"calm, friendly narrator\".",
+              "type": "string",
+              "minLength": 1
             }
           }
         },
         "pronounce": {
-          "description": "Per language, words and how to speak them: a respelling, or IPA in [[ ]].",
+          "description": "Per language, words and how to speak them, as respellings.",
           "type": "object",
           "propertyNames": {
             "$ref": "#/$defs/lang"
@@ -182,26 +170,13 @@
           "additionalProperties": {
             "type": "object",
             "additionalProperties": {
+              "description": "a respelling, such as \"ay eye\" or \"しぶや\"; IPA in [[ ]] is not supported",
               "type": "string",
-              "minLength": 1
+              "minLength": 1,
+              "pattern": "^(?!\\s*\\[\\[)"
             }
           }
         }
-      },
-      "if": {
-        "properties": {
-          "engine": {
-            "const": "google"
-          }
-        },
-        "required": [
-          "engine"
-        ]
-      },
-      "then": {
-        "required": [
-          "google"
-        ]
       }
     },
     "scene": {
@@ -289,26 +264,15 @@
           "type": "object",
           "additionalProperties": false,
           "properties": {
-            "pitch": {
-              "description": "piper-plus: above 1 raises the voice.",
-              "type": "number",
-              "exclusiveMinimum": 0
-            },
-            "speed": {
-              "description": "piper-plus: above 1 speaks faster.",
-              "type": "number",
-              "exclusiveMinimum": 0
-            },
             "name": {
-              "description": "google: another Chirp 3 HD voice.",
+              "description": "Another voice for this line.",
               "type": "string",
               "minLength": 1
             },
-            "speakingRate": {
-              "description": "google: another speaking rate.",
-              "type": "number",
-              "minimum": 0.25,
-              "maximum": 2
+            "style": {
+              "description": "Another delivery for this line, such as \"whispered urgently\".",
+              "type": "string",
+              "minLength": 1
             }
           }
         }

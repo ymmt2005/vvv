@@ -33,8 +33,6 @@ export async function renderSoundtrack({ timeline, music, voiceBase }) {
     const buf = await ctx.decodeAudioData(await res.arrayBuffer());
     const src = ctx.createBufferSource();
     src.buffer = buf;
-    // The voice step generated this clip faster or slower by the same factor, so its length is unchanged.
-    src.playbackRate.value = l.rate;
     src.connect(voiceBus);
     src.start(l.start);
   }));

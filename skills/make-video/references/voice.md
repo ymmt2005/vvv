@@ -1,52 +1,81 @@
-# Voice engines and pronunciation
+# Voice and pronunciation
 
 `vvv voice <dir>` speaks every line of `script.json` into `<dir>/voice/<line id>.wav` and writes `voice/manifest.json`.
 It regenerates a clip only when the line's text or voice settings change, so a good take stays.
 `--force` regenerates every clip.
 
-## piper-plus (default)
+## Gemini TTS
 
-Offline, free, and quick: about a second per line on a CPU.
-It has one voice, Tsukuyomi-chan, a young female voice, which speaks Japanese, English, Chinese, Spanish, French and Portuguese.
-It suits casual and cartoon videos; for business narration, prefer `google`.
-
-```json
-"voice": { "engine": "piper-plus", "lengthScale": 1.0 }
-```
-
-`lengthScale` above 1 slows every line down, and `noise` (default 0.4) sets how much the delivery varies.
-`model` names the voice model; `tsukuyomi`, the default, is the only one.
-
-Per line, `voice.pitch` raises (above 1) or lowers (below 1) the voice without changing its speed, and `voice.speed` speeds it up or slows it down.
-One voice can play several characters this way: for example, pitch 1.06 for a girl, 0.9 for a boy, and 0.74 with speed 0.92 for an old man.
-
-**Credit and terms.**
-Every video that uses this voice must show the credit `Piper Plus:つくよみちゃん`; VVV adds `音声: Piper Plus:つくよみちゃん` to the credits card.
-The voice's terms forbid using it to attack people, to advocate for or against a political position, religion or ideology, and to distribute the audio as material for others.
-Read the [model card](https://huggingface.co/ayousanz/piper-plus-tsukuyomi-chan) before a video is published.
-
-## google: Chirp 3 HD
-
-Google Cloud Text-to-Speech with Chirp 3 HD voices: natural and professional, in English, Japanese, Chinese, Spanish, French and Portuguese.
-No credit line is required.
+VVV speaks with Google's Gemini TTS on Vertex AI, billed to a GCP project: natural, professional voices that follow the tone of the text, in English, Japanese, Chinese, Spanish, French and Portuguese.
 
 ```json
 "voice": {
-  "engine": "google",
-  "google": { "project": "my-gcp-project", "voice": "Charon", "speakingRate": 1.0 }
+  "google": { "project": "my-gcp-project", "voice": "Charon" }
 }
 ```
 
-- `project` pays for the requests and needs the Text-to-Speech API: `gcloud services enable texttospeech.googleapis.com --project=<project>`.
-- `voice` is a Chirp 3 HD voice name, such as Charon, Orus or Puck (male) and Kore, Aoede or Leda (female).
-- Per line, `voice.name` picks another voice and `voice.speakingRate` another rate.
+- `project` pays for the requests, and needs the Vertex AI API: `gcloud services enable aiplatform.googleapis.com --project=<project>`. Without it, VVV bills the gcloud CLI's project (`gcloud config get-value project`).
+- `model` is `gemini-3.8-flash-tts` (default), or `gemini-3.8-flash-lite-tts`, which is cheaper and quicker but less expressive.
+- `voice` picks the voice; see [Choosing a voice](#choosing-a-voice).
+- `style` is how to deliver every line; see [Style](#style). Leave it out at first.
+- Per line, `voice.name` picks another voice and `voice.style` another delivery.
 
 Credentials come from Application Default Credentials.
 If a request fails to authenticate, ask the user to run `gcloud auth application-default login`.
-A 30-second script costs well under a cent.
 
 Google does not repeat a take exactly, so a regenerated line can come out a little different.
 VVV keeps clips until their line changes, so this shows only after an edit.
+
+### Choosing a voice
+
+Choose the voice for who is speaking: gender, age and accent belong to the voice, never to `style`.
+`vvv voices` lists the voices Google offers, one per line: id, gender, pitch, accent and a description of the voice and what it suits.
+
+```sh
+vvv voices my-movie --lang ja --gender female
+vvv voices my-movie --lang en-GB --search narrator
+vvv voices my-movie --multilingual
+```
+
+- `--lang` takes a language, such as `ja`, or a language and region, such as `en-GB` or `es-419`. It lists the voices native to it, which sound the most natural in it.
+- `--multilingual` lists the voices that speak every language, such as Charon or Kore, for one narrator across several languages. They all speak the language of `--lang`, so `--lang` does not narrow them.
+- `--gender` is `female`, `male` or `neutral`.
+- `--search` keeps the voices whose id, name, accent or description holds every word given, such as `narrator`, `teacher` or `calm`.
+
+The list is cached for a day, so run it as often as you like; `--refresh` fetches it again.
+Put the id in `voice` or a line's `voice.name`, such as `"ja-jp-storyteller-5"` or `"Charon"`.
+A voice the project designed in the Google Cloud console (Preview), with an id that starts with `voice_`, is listed and works the same way; one designed without a language passes every `--lang`.
+
+### Style
+
+`style` sets the delivery of a whole line in a few words: emotion, pace, volume.
+For example `"cheerful and friendly"`, `"speaking slowly"`, `"whispered urgently"`, `"sarcastic"` or `"monotone and flat"`.
+
+- Start without a style: most lines sound right without one.
+- Keep it short. Long direction, such as a paragraph about the character, makes the voice drift.
+- For a steady baseline, use one exact string for every line, in `voice.google.style`.
+- When the mood changes, split the text into lines and give each its own `voice.style`.
+- Never put age, gender, a name or an accent in `style`; choose a voice for those.
+- Keep instructions out of the text itself, because Gemini may read them aloud.
+
+### Inline tags, pauses and emphasis
+
+Gemini speaks tags in angle brackets where they appear in the text, such as a pause or a laugh:
+
+```json
+{ "lang": "en", "text": "Wait... <short pause> did you hear that? <gasp> Someone's at the door." }
+```
+
+- Pauses: `<short pause>` and `<long pause>`. Punctuation such as commas, `--` and `...` also makes pauses.
+- Sounds: `<breath>`, `<sigh>`, `<laugh>`, `<chuckle>`, `<giggle>`, `<gasp>`, `<cough>`, `<throat-clearing>`, `<whispers>`, `<yawn>`, `<cheer>`, `<groan>`, `<cry>`, `<sob>`, `<scream>`, `<shout>`, `<snort>`, `<tsk>`, `<phew>`, `<pant>`, `<exhales>`.
+- Write tags in English, also in Japanese and other languages: `"えっと… <short pause> 実は、<laugh> まだ決めていません。"`.
+- Tags are for human sounds only; sound effects such as applause belong in `music.json`.
+
+VVV removes these tags from the subtitles and from the line text that `movie.js` gets, such as in a speech bubble.
+Other text in angle brackets, such as `<input>`, stays as written.
+
+Capital letters stress a word: `"This is a VERY important point!"`.
+Put such a line in `speech`, so the subtitle keeps normal case.
 
 ## The pronunciation dictionary
 
@@ -57,19 +86,14 @@ For Latin text it covers whole words only, so `AI` does not change `AIDS`; Japan
 
 ```json
 "pronounce": {
-  "en": { "Orito": "[[ ˈ o ʊ ɾ i t o ʊ ]]", "AI": "ay eye", "ID": "eye dee" }
+  "en": { "Orito": "Oh-ree-toe", "Nguyen": "win" },
+  "ja": { "渋谷": "しぶや", "VVV": "ブイブイブイ" }
 }
 ```
 
-A value is either a respelling, which replaces the word in the spoken text, or IPA in `[[ ]]`, one symbol per space-separated token.
-
-- **piper-plus** reads the IPA directly, and misreads acronyms such as "AI" ("eye") and "ID" ("id"), so respell them as above.
-- **google** sends IPA entries as custom pronunciations, and reads acronyms correctly without help.
-
-Chirp 3 HD accepts only phonemes of the line's language.
-English entries need English vowels such as `oʊ` and `iː`; it rejects a bare `o`.
-
-For a Japanese entry, respell the word in hiragana, for example `"渋谷": "しぶや"`.
+A value is a respelling, which replaces the word in the spoken text: in English, a spelling that reads unambiguously, and in Japanese, hiragana or katakana.
+Gemini has no phoneme or IPA input, so `[[ ]]` values are refused.
+It reads common acronyms such as "AI" and "ID" correctly without help.
 The `spoke …` lines that `vvv voice` prints show each line's text after the dictionary.
 
 You cannot listen to the result, so be explicit with names: add an entry for every product name and person's name in the narration before the first voice run, and tell the user which entries you added so they can check them by ear.

@@ -5,16 +5,16 @@
 
 /**
  * @typedef {{ id: string, lang: string, text: string, speech?: string, caption?: string | false, who?: string,
- *             voice?: { pitch?: number, speed?: number } }} ScriptLine
+ *             voice?: { name?: string, style?: string } }} ScriptLine
  * @typedef {{ id: string, chapter?: string, duration?: number, transition?: number, lead?: number, gap?: number, tail?: number, lines?: ScriptLine[] }} ScriptScene
  * @typedef {{ lead: number, gap: number, tail: number }} Timing
  * @typedef {{ title?: string, description?: string, lang?: string, poster?: number | string,
  *             size?: [number, number], fps?: number, captions?: boolean, timing?: Partial<Timing>,
  *             credits?: string[], creditsDuration?: number, voice?: object, scenes: ScriptScene[] }} Script
- * @typedef {{ duration: number, file: string, rate?: number }} VoiceClip
- * @typedef {{ credits?: string[], lines: Record<string, VoiceClip> }} VoiceManifest
+ * @typedef {{ duration: number, file: string }} VoiceClip
+ * @typedef {{ engine?: string, lines: Record<string, VoiceClip> }} VoiceManifest
  * @typedef {{ id: string, lang: string, text: string, who: string | null, caption: string | false, start: number, end: number,
- *             file: string | null, rate: number, estimated: boolean }} TimedLine
+ *             file: string | null, estimated: boolean }} TimedLine
  * @typedef {{ id: string, index: number, chapter: string | null, start: number, end: number, duration: number, transition: number, lines: TimedLine[] }} TimedScene
  * @typedef {{ title: string, start: number, end: number }} Chapter
  * @typedef {{ width: number, height: number, fps: number, duration: number, frames: number, captions: boolean,
@@ -22,6 +22,42 @@
  */
 
 export const DEFAULT_TIMING = Object.freeze({ lead: 0.5, gap: 0.35, tail: 0.8 });
+
+// The tags that Google's Gemini TTS documents. Other text in angle brackets, such as <input>, is kept.
+const TAG_NAMES = [
+  'short pause', 'long pause', 'argh', 'breath', 'heavy breath', 'exhales', 'cackle', 'cheer', 'chuckle', 'chuckles',
+  'cough', 'cry', 'gasp', 'giggle', 'groan', 'growl', 'grunt', 'grr', 'hiss', 'laugh', 'laughter', 'moan', 'pant',
+  'pff', 'phew', 'scream', 'shout', 'shriek', 'sigh', 'sighs', 'sneeze', 'snicker', 'snort', 'sob', 'throat-clearing',
+  'tsk', 'whimper', 'whispers', 'whispering', 'yawn',
+];
+const TAG_ONE = `<(?:${TAG_NAMES.join('|')})>`;
+const TAGS = new RegExp(String.raw`(\s*)${TAG_ONE}(?:\s*${TAG_ONE})*(\s*)`, 'g');
+const TAG_SPLIT = new RegExp(TAG_ONE);
+const CJK = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}　-〿＀-￯]/u;
+const OPENING = /[(\[{“‘¿¡]/;
+const CLOSING = /[,.!?;:)\]}…”’]/;
+const STRAIGHT = /['"]/;
+
+/**
+ * Remove the voice engine's inline tags, such as <short pause> or <laugh>, from text that is shown
+ * on screen. A run of tags keeps the most line breaks that stood together in it, so a paragraph
+ * break stays one. Between two words it leaves a space, but nothing at either end of the text,
+ * next to Japanese or Chinese, after an opening bracket or quote, or before closing punctuation.
+ * A straight quote opens when no word is before it, and closes when no word follows it.
+ * @param {string} text
+ */
+export function stripTags(text) {
+  return text.replace(TAGS, (m, before, after, off, s) => {
+    const prev = s[off - 1];
+    const next = s[off + m.length];
+    if (!prev || !next) return '';
+    const breaks = Math.max(...m.split(TAG_SPLIT).map((ws) => ws.split('\n').length - 1));
+    if (breaks) return '\n'.repeat(breaks);
+    const opens = OPENING.test(prev) || (STRAIGHT.test(prev) && !/\S/.test(s[off - 2] ?? ''));
+    const closes = CLOSING.test(next) || (STRAIGHT.test(next) && !/[^\s,.!?;:)\]}…]/.test(s[off + m.length + 1] ?? ''));
+    return CJK.test(prev) || CJK.test(next) || opens || closes ? '' : ' ';
+  });
+}
 
 /** Rough speaking time when a line has no voice clip yet, so a preview still works. */
 export function estimateSpeech(text, lang) {
@@ -46,8 +82,12 @@ export function buildTimeline(script, voice) {
   const [width, height] = script.size ?? [1920, 1080];
   const fps = script.fps ?? 30;
   const base = { ...DEFAULT_TIMING, ...script.timing };
+  // Clips from an engine VVV no longer has, such as piper-plus, were timed for a playback rate
+  // and need a credit that VVV no longer adds: leave them out until "vvv voice" replaces them.
+  const stale = voice?.engine !== undefined && voice.engine !== 'google';
+  if (stale) warnings.push(`voice/ holds clips from ${voice?.engine}, which VVV no longer uses. Run "vvv voice" to speak them again.`);
   // Look clips up only among the manifest's own keys, so an id such as "constructor" is not found on Object.prototype.
-  const clips = voice?.lines ?? {};
+  const clips = stale ? {} : voice?.lines ?? {};
   const clipOf = (id) => (Object.hasOwn(clips, id) ? clips[id] : null);
 
   const ids = new Set();
@@ -80,13 +120,16 @@ export function buildTimeline(script, voice) {
       if (clip) {
         len = clip.duration;
       } else {
-        len = estimateSpeech(l.speech ?? l.text, l.lang) / (l.voice?.speed ?? 1);
+        len = estimateSpeech(stripTags(l.speech ?? l.text), l.lang);
         warnings.push(`line "${id}" has no voice clip; using an estimated ${len.toFixed(1)}s. Run "vvv voice".`);
       }
+      // Inline tags are for the voice engine: movie.js and the subtitles get the text without them.
+      const text = stripTags(l.text);
       const line = {
-        id, lang: l.lang, text: l.text, who: l.who ?? null,
-        caption: l.caption === false ? false : (l.caption ?? l.text),
-        start: t, end: t + len, file: clip ? clip.file : null, rate: clip?.rate ?? 1, estimated: !clip,
+        id, lang: l.lang, text, who: l.who ?? null,
+        // A line that is only a tag, such as a laugh, has nothing to show.
+        caption: l.caption === false ? false : (l.caption ?? (text || false)),
+        start: t, end: t + len, file: clip ? clip.file : null, estimated: !clip,
       };
       t += len;
       return line;
@@ -105,9 +148,7 @@ export function buildTimeline(script, voice) {
   };
 
   script.scenes.forEach(place);
-  // A voice model's credit is required only when the movie plays at least one of its clips.
-  const voiced = lines.some((l) => l.file);
-  const credits = [...(script.credits ?? []), ...(voiced ? voice?.credits ?? [] : [])].filter((c, i, a) => a.indexOf(c) === i);
+  const credits = script.credits ?? [];
   if (credits.length > 0 && !ids.has('credits')) place({ id: 'credits', duration: script.creditsDuration ?? 3, transition: 0.5 });
 
   const duration = cursor;

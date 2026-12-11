@@ -24,9 +24,9 @@
           "who": "mina",
           "lang": "ja",
           "text": "ねえ見て！\nわたしたち、動画になってる！",
-          "speech": "ねえ見て！わたしたち、どうがに、なってる！",
           "voice": {
-            "pitch": 1.06
+            "name": "ja-jp-csagent-8",
+            "style": "excited and delighted"
           }
         },
         {
@@ -35,7 +35,8 @@
           "lang": "en",
           "text": "Whoa, we're actually moving!",
           "voice": {
-            "pitch": 0.9
+            "name": "puck",
+            "style": "amazed"
           }
         }
       ]
@@ -50,10 +51,9 @@
           "who": "gen",
           "lang": "ja",
           "text": "ほっほっ、\n主役はポチじゃのう。",
-          "speech": "ほっほっ、しゅやくは、ポチじゃのう。",
           "voice": {
-            "pitch": 0.74,
-            "speed": 0.92
+            "name": "ja-jp-training-4",
+            "style": "slow, warm and amused"
           }
         },
         {
@@ -61,9 +61,9 @@
           "who": "mina",
           "lang": "ja",
           "text": "えーっ！？",
-          "speech": "えーっ！",
           "voice": {
-            "pitch": 1.1
+            "name": "ja-jp-csagent-8",
+            "style": "shocked"
           }
         }
       ]
