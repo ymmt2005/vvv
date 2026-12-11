@@ -2,7 +2,7 @@
 // The voice step with a fake engine: what it regenerates, what it keeps, and what it leaves after a failure.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdir, mkdtemp, readFile, readdir, utimes, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, readdir, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { ENGINES, generateVoice, hearVoice } from '../../lib/voice.js';
@@ -214,13 +214,13 @@ test('hearVoice goes on past a clip Gemini refuses, and stops when it cannot use
   await assert.rejects(hearVoice(dir, { engine: fakeEngine(), call: fail(403), log: quiet }), /failed: 403/);
 });
 
-test('a lock left by a run that died is taken over', async () => {
+test('a lock left by a run that died stops vvv voice with a message, and is not taken over', async () => {
   const dir = await movie([{ lang: 'en', text: 'one' }]);
   await mkdir(join(dir, 'voice'));
   const lock = join(dir, 'voice', 'manifest.json.lock');
-  await writeFile(lock, '1\n');
-  const old = new Date(Date.now() - 120_000);
-  await utimes(lock, old, old);
-  await generateVoice(dir, { engine: fakeEngine(), log: quiet });
-  assert.deepEqual(await readdir(join(dir, 'voice')), ['a-1.wav', 'manifest.json']);
+  // No process has this id: Linux allows at most 2^22.
+  await writeFile(lock, '2147483646\n');
+  await assert.rejects(generateVoice(dir, { engine: fakeEngine(), log: quiet }),
+    /manifest\.json\.lock is held by process 2147483646, which is no longer running: remove the file/);
+  assert.equal(await readFile(lock, 'utf8'), '2147483646\n');
 });
