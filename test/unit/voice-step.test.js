@@ -2,7 +2,7 @@
 // The voice step with a fake engine: what it regenerates, what it keeps, and what it leaves after a failure.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdir, mkdtemp, readFile, readdir, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, readdir, utimes, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { ENGINES, generateVoice, hearVoice } from '../../lib/voice.js';
@@ -183,4 +183,44 @@ test('hearVoice refuses clips that another engine made', async () => {
   await mkdir(join(dir, 'voice'));
   await writeFile(join(dir, 'voice', 'manifest.json'), JSON.stringify({ engine: 'piper-plus', lines: {} }));
   await assert.rejects(hearVoice(dir, { engine: fakeEngine(), call: async () => assert.fail('no call'), log: quiet }), /run "vvv voice" first/);
+});
+
+test('a transcript that vvv hear --force writes while vvv voice runs is the one kept', async () => {
+  const dir = await movie([{ lang: 'en', text: 'one' }, { lang: 'en', text: 'two' }]);
+  await generateVoice(dir, { engine: fakeEngine(), log: quiet });
+  await hearVoice(dir, { engine: fakeEngine(), call: async () => said('old'), log: quiet });
+  // vvv voice reads the old transcripts, then hears both lines again while it speaks a-2.
+  await writeFile(join(dir, 'script.json'), JSON.stringify({ scenes: [{ id: 'a', lines: [{ lang: 'en', text: 'one' }, { lang: 'en', text: 'two!' }] }] }));
+  const engine = fakeEngine();
+  const speak = engine.speak;
+  engine.speak = async (line, st, path) => {
+    await hearVoice(dir, { engine: fakeEngine(), call: async () => said('new'), log: quiet, force: true });
+    return speak(line, st, path);
+  };
+  await generateVoice(dir, { engine, log: quiet });
+  assert.equal((await manifest(dir)).lines['a-1'].heard.text, 'new');
+  assert.deepEqual(await readdir(join(dir, 'voice')), ['a-1.wav', 'a-2.wav', 'manifest.json'], 'no lock is left behind');
+});
+
+test('hearVoice goes on past a clip Gemini refuses, and stops when it cannot use Gemini at all', async () => {
+  const dir = await movie([{ lang: 'en', text: 'one' }, { lang: 'en', text: 'two' }]);
+  await generateVoice(dir, { engine: fakeEngine(), log: quiet });
+  const fail = (status) => async (path, body, what) => {
+    if (what.includes('a-1')) throw Object.assign(new Error(`${what} failed: ${status} nope`), { status });
+    return said('too');
+  };
+  const out = await hearVoice(dir, { engine: fakeEngine(), call: fail(400), log: quiet });
+  assert.deepEqual(out.map((r) => [r.heard, r.why]), [[null, 'hearing line "a-1" failed: 400 nope'], ['too', null]]);
+  await assert.rejects(hearVoice(dir, { engine: fakeEngine(), call: fail(403), log: quiet }), /failed: 403/);
+});
+
+test('a lock left by a run that died is taken over', async () => {
+  const dir = await movie([{ lang: 'en', text: 'one' }]);
+  await mkdir(join(dir, 'voice'));
+  const lock = join(dir, 'voice', 'manifest.json.lock');
+  await writeFile(lock, '1\n');
+  const old = new Date(Date.now() - 120_000);
+  await utimes(lock, old, old);
+  await generateVoice(dir, { engine: fakeEngine(), log: quiet });
+  assert.deepEqual(await readdir(join(dir, 'voice')), ['a-1.wav', 'manifest.json']);
 });
