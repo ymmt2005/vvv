@@ -23,7 +23,7 @@ Setup downloads the pinned Japanese font into `~/.cache/vvv`, and Chromium into 
 It is safe to repeat.
 
 The voice comes from Google Cloud: the gcloud CLI must be logged in with `gcloud auth application-default login`, and the project needs the Vertex AI API.
-When `vvv voice` or `vvv voices` fails to authenticate or finds no project, ask the user to fix that; do not work around it.
+When `vvv voice`, `vvv voices` or `vvv hear` fails to authenticate or finds no project, ask the user to fix that; do not work around it.
 
 ## Workflow
 
@@ -99,19 +99,47 @@ Then run `vvv voice <dir>`.
 It speaks only the lines whose text or voice settings changed.
 It validates `script.json` first, and stops before calling Google when the file has errors.
 
-**Pronunciation is the most common defect, and you cannot hear the result.**
+**Pronunciation is the most common defect.**
 Text-to-speech reads unfamiliar names wrongly, such as a product name that looks like an acronym, or a Japanese name whose kanji have several readings.
-Before the first voice run, list every product name, person's name and acronym in the narration, and add entries for them to `voice.pronounce`.
+Before the first voice run, list every product name, person's name, place name and acronym in the narration, and add entries for them to `voice.pronounce`.
+When a name has several readings and the sources do not say which, ask the user.
 [references/voice.md](references/voice.md) explains the dictionary.
 
-### 5. Compose the music (`music.json`)
+### 5. Check the pronunciation
+
+You cannot listen to the clips, so let `vvv hear <dir>` listen for you.
+It transcribes each clip by how it sounds: Japanese in kana, so a wrong reading of a kanji shows, Chinese in pinyin, and in other languages names, acronyms, numbers and words with more than one pronunciation (such as read or live) spelled by their sound.
+For each line it prints `text` (what the line says), `said` (what the engine was asked to say, when the dictionary or `speech` changed it) and `heard` (what the clip says).
+
+Check every line, word by word, against how it should sound, and give names, numbers, acronyms, kanji with several readings and loanwords the closest look.
+A transcript may drop punctuation, write long vowels as `ー`, and hear an interjection a little differently: none of these is a defect.
+A different word, a wrong reading, or a wrong sound or stress in a name is.
+
+For each word spoken wrongly:
+
+1. Add or change its entry in `voice.pronounce`: hiragana or katakana for Japanese, and for other languages a respelling made of ordinary words or syllables that read one way only, in lowercase. Capital letters make Gemini stress a word, so do not copy the capitals of the transcript. Use `speech` instead when only one line needs it.
+2. Run `vvv voice <dir>`, then `vvv hear <dir>`, one after the other: never both at once. Only the changed lines are spoken and heard again.
+3. Repeat until every line sounds right. A take differs each time it is made, so never rely on a lucky take for a name with several readings: give it an entry.
+
+A line that prints `(not heard: …)` was not checked: it has no clip yet or its clip is older than the line, so run `vvv voice` first, or Gemini gave no transcript, so run `vvv hear` once more.
+`vvv hear` exits with an error until every line is heard.
+
+When a word is still wrong after three tries, or you cannot tell from the transcript whether it is right, leave the best take and tell the user which line to check by ear.
+When `vvv hear` cannot run at all, for example when it says that Gemini refused every clip because the project may not be allowed to use its model, tell the user, and give them every line to check by ear.
+
+Some mistakes do not show in a transcript, so they are for the user's ear:
+the pitch accent of Japanese words that are written alike in kana, such as 橋 and 箸;
+the particles `は` and `へ`, which a transcript writes as spelled whether they were said as "wa" and "e" or not;
+and in other languages, the stress of ordinary words.
+
+### 6. Compose the music (`music.json`)
 
 Write the score: a chord progression on `pad` or `keys`, a bass line, drums for a playful video, and sound effects at the moments they belong to, timed by their scene or line.
 
 Read [references/music.md](references/music.md) for the fields and the instruments, then run `vvv validate <dir>`.
 It checks the score against `script.json` too, such as the scenes and lines that its times name.
 
-### 6. Draw the movie (`movie.js`)
+### 7. Draw the movie (`movie.js`)
 
 Write a draw function per scene.
 Keep it a pure function of time: use the `t` the runtime passes in and `rng(seed)` from `vvv`, never `Date.now()`, `performance.now()` or `Math.random()`.
@@ -126,7 +154,7 @@ To move something in step with a sound, such as a dog that jumps on each bark, r
 Then run `vvv validate <dir>`.
 It checks the names in `movie.js` against `script.json`, such as scene ids and fields, and draws the first, middle and last frame of each scene.
 
-### 7. Look at frames, then fix
+### 8. Look at frames, then fix
 
 Run `vvv frames <dir>` and read `<dir>/out/frames/sheet.png` with the Read tool.
 It is a grid of thumbnails, each labelled with its time and scene.
@@ -140,14 +168,14 @@ Each run of `frames` replaces the images of the last one.
 Repeat until the frames look right.
 This loop is how you see the video; skip it and defects reach the user.
 
-### 8. Check every frame
+### 9. Check every frame
 
 Run `vvv check <dir>`.
 It validates the movie, then draws every frame without encoding and reports draw errors with their time range, and text that overflows its box.
 A contact sheet samples only some frames, so a bug that shows at one moment, such as an array index that goes out of range before an animation starts, passes `frames` and fails here.
 Fix every error and warning, then run it again.
 
-### 9. Render and deliver
+### 10. Render and deliver
 
 Run `vvv render <dir>`.
 It writes `<dir>/out/<dir-name>.mp4` with H.264 video and Opus audio, and prints the video's length.
@@ -160,10 +188,10 @@ Tell the user to open the cover page in a browser.
 When the Artifact tool is available, publish `out/index.html` as the page, with the MP4 and `poster.jpg` as supporting files under the same names: `files: { "<dir-name>.mp4": "<dir>/out/<dir-name>.mp4", "poster.jpg": "<dir>/out/poster.jpg" }`.
 After a re-render, publish the page and both files again: a publish that leaves a file out keeps the old one.
 Say which voices spoke, and name two other voices that would fit, with their descriptions.
-List anything the user should check by ear, such as the pronunciation of names.
+List the pronunciation entries you added, any line that `vvv hear` could not settle, and the words whose mistakes a transcript cannot show (step 5) where they matter, for the user to check by ear.
 
 ## When the user asks for changes
 
 Edit the storyboard, the score or `movie.js`, then repeat from the step the change affects.
-A text change needs `vvv voice` again; a drawing or music change needs only validate, frames, check and render.
+A text change needs `vvv voice` and `vvv hear` again; a drawing or music change needs only validate, frames, check and render.
 Re-render after every change before you show the video again.

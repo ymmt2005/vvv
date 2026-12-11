@@ -18,6 +18,9 @@ commands:
   validate <movie-dir>        check script.json, music.json and movie.js, and say what to fix
   voice   <movie-dir>         speak the narration lines of script.json into voice/
             --force             regenerate every clip, not only the changed lines
+  hear    <movie-dir>         print how each voice clip sounds under its line's text, to check the
+                              pronunciation; only changed clips are heard again
+            --force             hear every clip again
   voices  [<movie-dir>]       list the voices, one per line: id, gender, pitch, accent and what each
                               is for; billed to --project, script.json's project or gcloud's project
             --lang ja           voices native to a language, or to a region of it, such as en-GB
@@ -152,6 +155,16 @@ async function main() {
     await preflight(movieDir, log, { music: false });
     const { generateVoice } = await import('../lib/voice.js');
     await generateVoice(movieDir, { force: values.force, log });
+    return;
+  }
+
+  if (cmd === 'hear') {
+    await preflight(movieDir, log, { music: false });
+    const { hearVoice, hearReport } = await import('../lib/voice.js');
+    const report = hearReport(await hearVoice(movieDir, { force: values.force, log }));
+    process.stdout.write(report.text);
+    // The check is not complete until every line is heard.
+    if (!report.complete) process.exitCode = 1;
     return;
   }
 
