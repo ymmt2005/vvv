@@ -2,7 +2,7 @@
 // The voice step with a fake engine: what it regenerates, what it keeps, and what it leaves after a failure.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, readFile, readdir, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, readdir, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { ENGINES, generateVoice } from '../../lib/voice.js';
@@ -92,4 +92,17 @@ test('the google engine applies the dictionary to speech text too, and takes a m
   assert.equal(lite.settings({ id: 'z', lang: 'en', text: 'Hi.' }).model, 'gemini-3.8-flash-lite-tts');
   assert.equal(lite.settings({ id: 'z', lang: 'en', text: 'Hi.' }).style, undefined);
   assert.throws(() => ENGINES.google({ voice: { google: { model: 'chirp3-hd' } } }), /unknown voice.google.model/);
+});
+
+test('clips of another engine are dropped at once, so a failed run never relabels them', async () => {
+  const dir = await movie([{ lang: 'en', text: 'one' }, { lang: 'en', text: 'two' }]);
+  await mkdir(join(dir, 'voice'));
+  await writeFile(join(dir, 'voice', 'a-2.wav'), wav(1));
+  await writeFile(join(dir, 'voice', 'manifest.json'), JSON.stringify({
+    engine: 'piper-plus', credits: ['old credit'], lines: { 'a-2': { file: 'a-2.wav', duration: 0.9, rate: 1.1, hash: 'old' } },
+  }));
+  await assert.rejects(generateVoice(dir, { engine: fakeEngine({ failOn: 'a-2' }), log: quiet }), /engine failed on a-2/);
+  const m = await manifest(dir);
+  assert.equal(m.engine, 'google');
+  assert.deepEqual(Object.keys(m.lines), ['a-1']);
 });
