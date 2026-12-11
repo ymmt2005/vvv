@@ -8,7 +8,6 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { checkMovie, validateFiles } from '../../lib/validate.js';
 import { ENGINES } from '../../lib/voice.js';
-import { VOICES } from '../../lib/assets.js';
 import { instruments } from '../../runtime/audio/instruments.js';
 
 const ROOT = fileURLToPath(new URL('../..', import.meta.url));
@@ -131,13 +130,20 @@ test('checkMovie reports music() left in movie.js, unknown fields, and an unused
   assert.deepEqual(r.warnings, ['movie.js: scenes.credits: the movie has no credits, so this scene never shows']);
 });
 
-test('the script schema lists exactly the languages, engines and voice models that exist', async () => {
+test('the script schema lists exactly the languages and engines that exist', async () => {
   const script = JSON.parse(await readFile(join(ROOT, 'schema', 'script.schema.json'), 'utf8'));
   const sorted = (a) => [...a].sort();
-  assert.deepEqual(sorted(script.$defs.lang.enum), sorted(ENGINES.google({ voice: { google: { project: 'p' } } }).languages));
-  for (const v of Object.values(VOICES)) for (const l of v.languages) assert.ok(script.$defs.lang.enum.includes(l), l);
+  assert.deepEqual(sorted(script.$defs.lang.enum), sorted(ENGINES.google({}).languages));
   assert.deepEqual(sorted(script.$defs.voice.properties.engine.enum), sorted(Object.keys(ENGINES)));
-  assert.deepEqual(sorted(script.$defs.voice.properties.model.enum), sorted(Object.keys(VOICES)));
+});
+
+test('a pronunciation must be a respelling, and the old piper-plus fields are refused', async () => {
+  assert.deepEqual(await errorsOf({ ...SCRIPT, voice: { pronounce: { en: { Orito: '[[ o ɾ i t o ]]', AI: 'ay eye' } } } }), [
+    'script.json: voice.pronounce.en.Orito: "[[ o ɾ i t o ]]" is not valid (expected: a respelling, such as "ay eye" or "しぶや"; IPA in [[ ]] is not supported)',
+  ]);
+  const errors = await errorsOf({ ...SCRIPT, voice: { engine: 'piper-plus', lengthScale: 1 } });
+  assert.ok(errors.some((e) => e.startsWith('script.json: voice.engine: "piper-plus" is not one of google')), errors.join('\n'));
+  assert.ok(errors.includes('script.json: voice: unknown field "lengthScale"'), errors.join('\n'));
 });
 
 test('the poster time must name a real scene or line', async () => {

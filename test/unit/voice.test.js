@@ -4,8 +4,8 @@ import assert from 'node:assert/strict';
 import { pronounce, wavDuration } from '../../lib/voice.js';
 
 test('pronounce replaces whole words only, longest first, and is case-sensitive', () => {
-  const dict = { AI: 'ay eye', ID: 'eye dee', 'AI Coworker': 'ay eye coworker', Orito: '[[ o ɾ i t o ]]' };
-  assert.equal(pronounce('Orito gives each AI Coworker an ID.', dict), '[[ o ɾ i t o ]] gives each ay eye coworker an eye dee.');
+  const dict = { AI: 'ay eye', ID: 'eye dee', 'AI Coworker': 'ay eye coworker', Orito: 'Oh-ree-toe' };
+  assert.equal(pronounce('Orito gives each AI Coworker an ID.', dict), 'Oh-ree-toe gives each ay eye coworker an eye dee.');
   assert.equal(pronounce('AIDS, said, IDs, ai', dict), 'AIDS, said, IDs, ai');
   assert.equal(pronounce('オリトのAI', dict), 'オリトのay eye');
   assert.equal(pronounce('no dictionary', undefined), 'no dictionary');

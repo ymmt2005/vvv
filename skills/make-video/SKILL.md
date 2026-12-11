@@ -19,9 +19,11 @@ Below, `vvv` means that command.
 ## Before the first movie
 
 Run `npm install` in VVV's root once, then `vvv setup`.
-Setup downloads the pinned voice engine, voice model and Japanese font into `~/.cache/vvv`, and Chromium into Playwright's cache (`~/.cache/ms-playwright`).
+Setup downloads the pinned Japanese font into `~/.cache/vvv`, and Chromium into Playwright's cache (`~/.cache/ms-playwright`).
 It is safe to repeat.
-Linux x64 only.
+
+The voice comes from Google Cloud: the gcloud CLI must be logged in with `gcloud auth application-default login`, and the project needs the Vertex AI API.
+When `vvv voice` fails to authenticate or finds no project, ask the user to fix that; do not work around it.
 
 ## Workflow
 
@@ -31,6 +33,7 @@ Each one catches a class of mistakes that is cheaper to fix there than later.
 ### 1. Settle the brief
 
 Find out the audience, the tone, the length, the languages of narration and subtitles, and the brand.
+Note any wish about the narrator's voice, such as "a calm male voice" or "a child's voice", for step 4.
 Ask only for what you cannot find yourself.
 
 - **Facts come from sources:** the product's website and docs, in their wording, never invented features, dates or numbers.
@@ -46,7 +49,7 @@ Put each movie in its own directory, `~/vvv-movies/<short-name>/`, unless the us
 Tell the user the path when you create it.
 Do not use the current working directory: it is often a project repository, and a video does not belong in one.
 Do not use a temporary or scratchpad directory either.
-It gets cleared, and a paid voice engine must then generate the lost clips again.
+It gets cleared, and the paid voice service must then generate the lost clips again.
 When the user asks to change an existing movie, work in its directory, so that `vvv voice` keeps the clips of unchanged lines.
 
 The directory holds `script.json`, `music.json`, `movie.js`, and any images or SVG files the movie loads.
@@ -57,7 +60,7 @@ VVV writes `voice/` and `out/` there.
 Give each scene one idea and one or two narration lines.
 Budget the words: English narration runs at about 2.5 words a second, and Japanese at about 7 characters a second.
 The timeline follows the voice clips, so the narration length sets the video length.
-The credits card counts too: with piper-plus, VVV appends one (3 s unless `creditsDuration` says otherwise).
+The credits card counts too: when `credits` has lines, VVV appends one (3 s unless `creditsDuration` says otherwise).
 
 Subtitles follow the narration by default.
 To narrate in one language and subtitle in another, put the spoken text in `text` and the subtitle in `caption`, as [references/script-json.md](references/script-json.md) shows.
@@ -74,19 +77,33 @@ Every message names the field and suggests the closest valid name for a misspelt
 
 ### 4. Generate the voice
 
-Choose the engine with the user when quality matters:
+VVV speaks with Google's Gemini TTS, billed to the GCP project in `voice.google.project`, or else to the gcloud CLI's project.
+It has over 2,000 voices, native ones in each language, and takes a spoken style and inline tags such as `<short pause>` or `<laugh>`.
 
-- `piper-plus` (default): offline and free, with one young female voice for Japanese and English that suits casual videos; it requires a credit line, which VVV adds.
-- `google`: Google Cloud Chirp 3 HD, with natural, professional voices billed to a GCP project.
+Choose the voice from the brief, as follows:
+
+1. **Keep what the user said.** A gender, age, accent or a voice they named decides the voice. It never goes into `style`.
+2. **Narration in one language other than English** takes a native voice. Search the library with the language, the gender and a word for the role:
+   `vvv voices <dir> --lang ja --gender male --search storyteller`.
+   Useful role words are `storyteller` (documentaries, stories), `podcaster` (news, digests), `training` (how-to and instructional videos), `tutor` (lessons), `advisor` (serious, trustworthy), `commercial` (promotions) and `techagent` (product and tech explainers).
+   Read the descriptions, and pick the voice whose age and tone fit the audience. Prefer the standard accent, such as Tokyo Japanese, unless the brief asks for a regional one.
+   Match the region of the audience where a language has several: `es-ES` for Spain and `es-419` for Latin America, `pt-BR` and `pt-PT`, `fr-FR` and `fr-CA`.
+   Not every language has every role: French has no `storyteller`, and Chinese has only two native voices. When nothing fits, search without `--search`, or take a named voice.
+3. **English narration, or one narrator for several languages,** takes a named voice from the table in [references/voice.md](references/voice.md#choosing-a-voice), by its "Recommended for" column: for example Charon or Kore for a technical explainer, Puck or Leda for a playful one, and Vindemiatrix for children.
+4. **Several characters** each get a voice of their own, set per line in `voice.name`. Give them different genders, pitches or ages, so viewers tell them apart by ear.
+5. **Leave `style` out** at first. Add a few words, such as `"warm and calm"`, only when the brief's tone needs it.
+
+Do not wait for the user to choose: put the best fit in `script.json` and go on.
+When you deliver the video, name the voice and two alternatives with their descriptions; another voice regenerates the clips on the next `vvv voice`.
 
 Then run `vvv voice <dir>`.
 It speaks only the lines whose text or voice settings changed.
-It validates `script.json` first, and stops before calling an engine when the file has errors.
+It validates `script.json` first, and stops before calling Google when the file has errors.
 
 **Pronunciation is the most common defect, and you cannot hear the result.**
-Text-to-speech engines read unfamiliar names and some acronyms wrongly: piper-plus spelled "Orito" as "O-R-I-T-O" and read "AI" as "eye".
+Text-to-speech reads unfamiliar names wrongly, such as a product name that looks like an acronym, or a Japanese name whose kanji have several readings.
 Before the first voice run, list every product name, person's name and acronym in the narration, and add entries for them to `voice.pronounce`.
-[references/voice.md](references/voice.md) explains the dictionary and what each engine accepts.
+[references/voice.md](references/voice.md) explains the dictionary.
 
 ### 5. Compose the music (`music.json`)
 
@@ -143,7 +160,8 @@ Tell the user to open the cover page in a browser.
 
 When the Artifact tool is available, publish `out/index.html` as the page, with the MP4 and `poster.jpg` as supporting files under the same names: `files: { "<dir-name>.mp4": "<dir>/out/<dir-name>.mp4", "poster.jpg": "<dir>/out/poster.jpg" }`.
 After a re-render, publish the page and both files again: a publish that leaves a file out keeps the old one.
-Say which voice engine and voice spoke, and list anything the user should check by ear, such as the pronunciation of names.
+Say which voices spoke, and name two other voices that would fit, with their descriptions.
+List anything the user should check by ear, such as the pronunciation of names.
 
 ## When the user asks for changes
 

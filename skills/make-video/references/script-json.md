@@ -13,9 +13,8 @@ VVV's timeline reads it together with `voice/manifest.json`, which `vvv voice` w
   "captions": true,
   "timing": { "lead": 0.5, "gap": 0.35, "tail": 0.6 },
   "voice": {
-    "engine": "google",
-    "google": { "project": "my-gcp-project", "voice": "Charon", "speakingRate": 1.05 },
-    "pronounce": { "en": { "Orito": "[[ ˈ o ʊ ɾ i t o ʊ ]]" } }
+    "google": { "project": "my-gcp-project", "voice": "Charon", "style": "calm, friendly narrator" },
+    "pronounce": { "en": { "Orito": "Oh-ree-toe" } }
   },
   "scenes": [
     { "id": "intro", "lines": [{ "lang": "en", "text": "Meet Orito." }] },
@@ -36,9 +35,9 @@ VVV's timeline reads it together with `voice/manifest.json`, which `vvv voice` w
 | `fps` | `30` | Frames per second. |
 | `captions` | `true` | Draw each line's text as a subtitle at the bottom while it plays. |
 | `timing` | `{ lead: 0.5, gap: 0.35, tail: 0.8 }` | Seconds of silence before a scene's first line, between its lines, and after its last line. |
-| `credits` | none | Text lines for the closing credits card. A voice engine that requires a credit adds its own. |
+| `credits` | none | Text lines for the closing credits card. |
 | `creditsDuration` | `3` | Length of the automatic credits card in seconds. |
-| `voice` | piper-plus | The voice engine and pronunciation dictionary. See [voice.md](voice.md). |
+| `voice` | Charon, billed to the gcloud CLI's project | The voice, its project and the pronunciation dictionary. See [voice.md](voice.md). |
 | `scenes` | required | The scenes, in order. |
 
 VVV appends a credits card when there is at least one credit, and draws it on the movie's `background`.
@@ -63,12 +62,12 @@ Scenes follow one another without overlap: a transition fades over the start of 
 | Field | Meaning |
 |---|---|
 | `lang` | `en`, `ja`, `zh`, `es`, `fr` or `pt`. |
-| `text` | What is spoken, and what the subtitle shows unless `caption` says otherwise. May contain `\n` to break the subtitle. |
+| `text` | What is spoken, and what the subtitle shows unless `caption` says otherwise. May contain `\n` to break the subtitle, and inline tags such as `<laugh>`, which the subtitle leaves out. |
 | `id` | Unique name of letters, digits, `_`, `-` and `.`. Defaults to `<scene id>-<n>`, counting from 1. |
 | `speech` | Different text to speak, for one line. The pronunciation dictionary still applies to it. |
 | `caption` | A different subtitle, for example a translation, or `false` for none. |
 | `who` | The speaker's name, for `movie.js` (for example to open that character's mouth). |
-| `voice` | Per-line voice settings. See [voice.md](voice.md). |
+| `voice` | `name` for another voice and `style` for another delivery. See [voice.md](voice.md). |
 
 ## Narrating in one language, subtitling in another
 

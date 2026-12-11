@@ -22,9 +22,8 @@ function fakeEngine({ failOn = null } = {}) {
   const spoken = [];
   return {
     spoken,
-    credit: 'fake credit',
     languages: ['en', 'ja'],
-    settings: (line) => ({ text: line.speech ?? line.text, rate: 1 }),
+    settings: (line) => ({ text: line.speech ?? line.text }),
     async speak(line, st, path) {
       if (line.id === failOn) throw new Error(`engine failed on ${line.id}`);
       spoken.push(line.id);
@@ -47,7 +46,6 @@ test('only changed lines are spoken again, and clips of removed lines are delete
   const e1 = fakeEngine();
   await generateVoice(dir, { engine: e1, log: quiet });
   assert.deepEqual(e1.spoken, ['a-1', 'a-2']);
-  assert.deepEqual((await manifest(dir)).credits, ['fake credit']);
   assert.ok(Math.abs((await manifest(dir)).lines['a-2'].duration - 0.6) < 1e-9);
 
   await writeFile(join(dir, 'script.json'), JSON.stringify({ scenes: [{ id: 'a', lines: [{ lang: 'en', text: 'hello there' }] }] }));
@@ -82,12 +80,16 @@ test('ids may be Japanese, and ids named after Object.prototype members are ordi
   await assert.rejects(generateVoice(await movie([{ id: 'a/b', lang: 'en', text: 'x' }]), { engine: fakeEngine(), log: quiet }), /may contain only/);
 });
 
-test('the google engine applies the dictionary to speech text too, and sends IPA only for phrases it says', () => {
-  const engine = ENGINES.google({
-    voice: { google: { project: 'p' }, pronounce: { en: { Orito: '[[ ˈ o ʊ ɾ i t o ʊ ]]', ID: 'eye dee' } } },
+test('the google engine applies the dictionary to speech text too, and takes a model and a style', () => {
+  const engine = ENGINES.google({ voice: { google: { style: 'calm' }, pronounce: { en: { ID: 'eye dee' } } } });
+  assert.deepEqual(engine.settings({ id: 'x', lang: 'en', text: 'shown', speech: 'One ID, no IDs.' }), {
+    engine: 'google', model: 'gemini-3.8-flash-tts', lang: 'en', text: 'One eye dee, no IDs.', voice: 'Charon', style: 'calm', sampleRate: 48000,
   });
-  const st = engine.settings({ id: 'x', lang: 'en', text: 'shown', speech: 'Orito gives you one ID.' });
-  assert.equal(st.text, 'Orito gives you one eye dee.');
-  assert.deepEqual(st.ipa, [{ phrase: 'Orito', ipa: 'ˈoʊɾitoʊ' }]);
-  assert.deepEqual(engine.settings({ id: 'y', lang: 'en', text: 'No names here.' }).ipa, []);
+  const st = engine.settings({ id: 'y', lang: 'en', text: 'Hi.', voice: { name: 'Kore', style: 'whispered' } });
+  assert.equal(st.voice, 'Kore');
+  assert.equal(st.style, 'whispered');
+  const lite = ENGINES.google({ voice: { google: { model: 'gemini-3.8-flash-lite-tts' } } });
+  assert.equal(lite.settings({ id: 'z', lang: 'en', text: 'Hi.' }).model, 'gemini-3.8-flash-lite-tts');
+  assert.equal(lite.settings({ id: 'z', lang: 'en', text: 'Hi.' }).style, undefined);
+  assert.throws(() => ENGINES.google({ voice: { google: { model: 'chirp3-hd' } } }), /unknown voice.google.model/);
 });

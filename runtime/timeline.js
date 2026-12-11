@@ -5,16 +5,16 @@
 
 /**
  * @typedef {{ id: string, lang: string, text: string, speech?: string, caption?: string | false, who?: string,
- *             voice?: { pitch?: number, speed?: number } }} ScriptLine
+ *             voice?: { name?: string, style?: string } }} ScriptLine
  * @typedef {{ id: string, chapter?: string, duration?: number, transition?: number, lead?: number, gap?: number, tail?: number, lines?: ScriptLine[] }} ScriptScene
  * @typedef {{ lead: number, gap: number, tail: number }} Timing
  * @typedef {{ title?: string, description?: string, lang?: string, poster?: number | string,
  *             size?: [number, number], fps?: number, captions?: boolean, timing?: Partial<Timing>,
  *             credits?: string[], creditsDuration?: number, voice?: object, scenes: ScriptScene[] }} Script
- * @typedef {{ duration: number, file: string, rate?: number }} VoiceClip
- * @typedef {{ credits?: string[], lines: Record<string, VoiceClip> }} VoiceManifest
+ * @typedef {{ duration: number, file: string }} VoiceClip
+ * @typedef {{ lines: Record<string, VoiceClip> }} VoiceManifest
  * @typedef {{ id: string, lang: string, text: string, who: string | null, caption: string | false, start: number, end: number,
- *             file: string | null, rate: number, estimated: boolean }} TimedLine
+ *             file: string | null, estimated: boolean }} TimedLine
  * @typedef {{ id: string, index: number, chapter: string | null, start: number, end: number, duration: number, transition: number, lines: TimedLine[] }} TimedScene
  * @typedef {{ title: string, start: number, end: number }} Chapter
  * @typedef {{ width: number, height: number, fps: number, duration: number, frames: number, captions: boolean,
@@ -22,6 +22,29 @@
  */
 
 export const DEFAULT_TIMING = Object.freeze({ lead: 0.5, gap: 0.35, tail: 0.8 });
+
+const TAG_ONE = String.raw`<[a-z][a-z-]*(?: [a-z-]+)*>`;
+const TAGS = new RegExp(String.raw`(\s*)${TAG_ONE}(?:\s*${TAG_ONE})*(\s*)`, 'g');
+const CJK = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}　-〿＀-￯]/u;
+const CLOSING = /[,.!?;:)\]}…'"]/;
+
+/**
+ * Remove the voice engine's inline tags, such as <short pause> or <laugh>, from text that is shown
+ * on screen. A run of tags that had a line break around
+ * it leaves the break; one between two Latin words leaves a space; at either end of the text, next
+ * to Japanese or Chinese, or before punctuation, it leaves nothing.
+ * @param {string} text
+ */
+export function stripTags(text) {
+  return text.replace(TAGS, (m, before, after, off, s) => {
+    const prev = s[off - 1];
+    const next = s[off + m.length];
+    const space = before + after;
+    if (!space || !prev || !next) return '';
+    if (space.includes('\n')) return '\n';
+    return CJK.test(prev) || CJK.test(next) || CLOSING.test(next) ? '' : ' ';
+  });
+}
 
 /** Rough speaking time when a line has no voice clip yet, so a preview still works. */
 export function estimateSpeech(text, lang) {
@@ -80,13 +103,15 @@ export function buildTimeline(script, voice) {
       if (clip) {
         len = clip.duration;
       } else {
-        len = estimateSpeech(l.speech ?? l.text, l.lang) / (l.voice?.speed ?? 1);
+        len = estimateSpeech(stripTags(l.speech ?? l.text), l.lang);
         warnings.push(`line "${id}" has no voice clip; using an estimated ${len.toFixed(1)}s. Run "vvv voice".`);
       }
+      // Inline tags are for the voice engine: movie.js and the subtitles get the text without them.
+      const text = stripTags(l.text);
       const line = {
-        id, lang: l.lang, text: l.text, who: l.who ?? null,
-        caption: l.caption === false ? false : (l.caption ?? l.text),
-        start: t, end: t + len, file: clip ? clip.file : null, rate: clip?.rate ?? 1, estimated: !clip,
+        id, lang: l.lang, text, who: l.who ?? null,
+        caption: l.caption === false ? false : (l.caption ?? text),
+        start: t, end: t + len, file: clip ? clip.file : null, estimated: !clip,
       };
       t += len;
       return line;
@@ -105,9 +130,7 @@ export function buildTimeline(script, voice) {
   };
 
   script.scenes.forEach(place);
-  // A voice model's credit is required only when the movie plays at least one of its clips.
-  const voiced = lines.some((l) => l.file);
-  const credits = [...(script.credits ?? []), ...(voiced ? voice?.credits ?? [] : [])].filter((c, i, a) => a.indexOf(c) === i);
+  const credits = (script.credits ?? []).filter((c, i, a) => a.indexOf(c) === i);
   if (credits.length > 0 && !ids.has('credits')) place({ id: 'credits', duration: script.creditsDuration ?? 3, transition: 0.5 });
 
   const duration = cursor;

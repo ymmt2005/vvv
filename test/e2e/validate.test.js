@@ -24,10 +24,10 @@ test('validate reports each wrong name in movie.js with the closest right one, a
 
 test('voice refuses a script with errors before any engine reads it', async () => {
   const dir = await mkdtemp(join(tmpdir(), 'vvv-preflight-'));
-  await writeFile(join(dir, 'script.json'), JSON.stringify({ voice: { engine: 'google' }, scenes: [{ id: 'a', lines: [{ lang: 'en', txt: 'Hi.' }] }] }));
+  await writeFile(join(dir, 'script.json'), JSON.stringify({ voice: { google: { voice: 'Kore', speakingRate: 1.1 } }, scenes: [{ id: 'a', lines: [{ lang: 'en', txt: 'Hi.' }] }] }));
   const r = await vvv('voice', dir);
   assert.equal(r.code, 1);
-  assert.match(r.stderr, /error: script\.json: voice: missing field "google"/);
+  assert.match(r.stderr, /error: script\.json: voice\.google: unknown field "speakingRate"/);
   assert.match(r.stderr, /error: script\.json: scenes\[0\]\.lines\[0\]: unknown field "txt"; did you mean "text"\?/);
   assert.ok(!existsSync(join(dir, 'voice')), 'no voice directory: the engine never ran');
 });

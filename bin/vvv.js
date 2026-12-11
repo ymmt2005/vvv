@@ -14,10 +14,16 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const USAGE = `usage: vvv <command> [options]
 
 commands:
-  setup                       download the pinned voice engine, voice model, font and Chrome
+  setup                       download the pinned font and Chrome
   validate <movie-dir>        check script.json, music.json and movie.js, and say what to fix
   voice   <movie-dir>         speak the narration lines of script.json into voice/
             --force             regenerate every clip, not only the changed lines
+  voices  [<movie-dir>]       list the voices, one per line: id, gender, pitch, accent and what each
+                              is for; billed to --project, script.json's project or gcloud's project
+            --lang ja           voices native to a language (the 30 named voices speak every language)
+            --gender female     female, male or neutral
+            --search WORDS      words in a voice's name or description, such as "narrator"
+            --project ID        the GCP project to bill
   info    <movie-dir>         print the timeline (times from the movie's start) and warnings, as JSON
   check   <movie-dir>         validate, then draw every frame without encoding; report errors and warnings
   frames  <movie-dir>         write a contact sheet of frames to <movie-dir>/out/frames/sheet.png,
@@ -73,7 +79,8 @@ async function main() {
     options: {
       at: { type: 'string' }, count: { type: 'string' }, full: { type: 'boolean' },
       output: { type: 'string', short: 'o' }, bitrate: { type: 'string' }, port: { type: 'string' },
-      force: { type: 'boolean' }, help: { type: 'boolean', short: 'h' },
+      force: { type: 'boolean' }, lang: { type: 'string' }, gender: { type: 'string' }, search: { type: 'string' },
+      project: { type: 'string' }, help: { type: 'boolean', short: 'h' },
     },
   });
   const [cmd, dirArg] = positionals;
@@ -85,6 +92,26 @@ async function main() {
     await setup(log);
     log('installing Playwright Chromium');
     execFileSync(join(ROOT, 'node_modules', '.bin', 'playwright'), ['install', 'chromium'], { stdio: 'inherit' });
+    return;
+  }
+
+  if (cmd === 'voices') {
+    let project = values.project;
+    if (!project && dirArg) {
+      const { readFile } = await import('node:fs/promises');
+      project = JSON.parse(await readFile(join(resolve(dirArg), 'script.json'), 'utf8')).voice?.google?.project;
+    }
+    const { listVoices } = await import('../lib/voice.js');
+    const voices = (await listVoices(project, { search: values.search }))
+      .filter((v) => !values.lang || v.language_code?.toLowerCase().startsWith(`${values.lang.toLowerCase()}-`))
+      .filter((v) => !values.gender || v.gender === values.gender);
+    // The list is long and often piped into head or grep, which may close the pipe early.
+    process.stdout.on('error', (e) => { if (/** @type {any} */ (e).code === 'EPIPE') process.exit(0); else throw e; });
+    for (const v of voices) {
+      const pitch = (v.pitch ?? '').replace(/^PITCH_/, '').toLowerCase() || '-';
+      process.stdout.write(`${[v.id, v.gender ?? '-', pitch, v.accent ?? v.language_code ?? '-', v.description ?? v.display_name ?? ''].join('\t')}\n`);
+    }
+    log(`voices: ${voices.length} found`);
     return;
   }
 

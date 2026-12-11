@@ -1,9 +1,9 @@
 // @ts-check
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildTimeline, captionAt, scenesAt, timeOf } from '../../runtime/timeline.js';
+import { buildTimeline, captionAt, scenesAt, stripTags, timeOf } from '../../runtime/timeline.js';
 
-const VOICE = { credits: ['voice credit'], lines: { 'a-1': { duration: 2, file: 'a-1.wav' }, b1: { duration: 1, file: 'b1.wav', rate: 1.1 } } };
+const VOICE = { lines: { 'a-1': { duration: 2, file: 'a-1.wav' }, b1: { duration: 1, file: 'b1.wav' } } };
 
 const script = (extra = {}) => ({
   timing: { lead: 0.5, gap: 0.3, tail: 0.7 },
@@ -20,26 +20,23 @@ test('lines are placed after the lead, and a scene lasts until its tail or its d
   assert.deepEqual([a.start, a.end], [0, 3.2]); // 0.5 lead + 2 clip + 0.7 tail
   assert.deepEqual(a.lines.map((l) => [l.id, l.start, l.end]), [['a-1', 0.5, 2.5]]);
   assert.deepEqual([b.start, b.end], [3.2, 8.2]); // the 5 s duration beats 0.5 + 1 + 0.7
-  assert.equal(b.lines[0].rate, 1.1);
   assert.equal(tl.frames, Math.round(tl.duration * 30));
   assert.deepEqual(tl.warnings, []);
 });
 
-test('a voiced movie gets the voice credit and an automatic credits scene', () => {
-  const tl = buildTimeline(script({ credits: ['Made with VVV'] }), VOICE);
-  assert.deepEqual(tl.credits, ['Made with VVV', 'voice credit']);
+test('credits get an automatic credits scene', () => {
+  const tl = buildTimeline(script({ credits: ['Made with VVV', 'Made with VVV'] }), VOICE);
+  assert.deepEqual(tl.credits, ['Made with VVV']);
   const last = tl.scenes[tl.scenes.length - 1];
   assert.equal(last.id, 'credits');
   assert.equal(last.duration, 3);
 });
 
-test('the voice credit is left out when no line plays a clip', () => {
+test('no credits means no credits scene, and a line without a clip gets an estimate and a warning', () => {
   const silent = { scenes: [{ id: 'a', duration: 2 }] };
   assert.deepEqual(buildTimeline(silent, VOICE).credits, []);
   assert.equal(buildTimeline(silent, VOICE).scenes.length, 1);
-  // Lines exist but have no clip yet: no audio, so no voice credit, and a warning.
   const unvoiced = buildTimeline({ scenes: [{ id: 'x', lines: [{ lang: 'ja', text: 'こんにちは' }] }] }, VOICE);
-  assert.deepEqual(unvoiced.credits, []);
   assert.match(unvoiced.warnings[0], /line "x-1" has no voice clip/);
 });
 
@@ -104,4 +101,24 @@ test('timeOf reads seconds, and scene or line ids with an offset', () => {
   assert.deepEqual(timeOf(tl, ' a-1 + 1.25 '), { time: 1.75 });
   assert.deepEqual(timeOf(tl, 'bee'), { error: 'no scene or line "bee"', unknownId: 'bee' });
   assert.match(/** @type {any} */ (timeOf(tl, 'b +1')).error, /is not a time/);
+});
+
+test('stripTags removes inline tags, keeping a space between Latin words and a line break', () => {
+  assert.equal(stripTags('Wait... <short pause> did you hear that? <gasp> Someone is here.'), 'Wait... did you hear that? Someone is here.');
+  assert.equal(stripTags('<cough> Thank you! <throat-clearing>'), 'Thank you!');
+  assert.equal(stripTags('Hello <laugh>, friend'), 'Hello, friend');
+  assert.equal(stripTags('Hi<laugh> there, and hi <laugh>there'), 'Hi there, and hi there');
+  assert.equal(stripTags('one <laugh> <sigh> two'), 'one two');
+  assert.equal(stripTags('First line\n<sigh> second'), 'First line\nsecond');
+  assert.equal(stripTags('えっと… <short pause> 実は、<laugh> まだです。'), 'えっと…実は、まだです。');
+  assert.equal(stripTags('a < b and c > d, <Not a tag>'), 'a < b and c > d, <Not a tag>');
+});
+
+test('movie.js and the subtitles get text without inline tags, and an explicit caption is kept as written', () => {
+  const tl = buildTimeline({ scenes: [{ id: 'a', lines: [
+    { lang: 'en', text: 'Well <laugh> maybe.' },
+    { lang: 'en', text: 'Hi <sigh>', caption: 'Hi <sigh>' },
+  ] }] }, { lines: {} });
+  assert.deepEqual(tl.lines.map((l) => l.caption), ['Well maybe.', 'Hi <sigh>']);
+  assert.deepEqual(tl.lines.map((l) => l.text), ['Well maybe.', 'Hi']);
 });
