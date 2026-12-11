@@ -82,6 +82,7 @@ Then run these commands on the directory, in order:
 ```sh
 node bin/vvv.js validate my-movie   # check the three files, and say what to fix
 node bin/vvv.js voice    my-movie   # speak the narration into my-movie/voice/
+node bin/vvv.js hear     my-movie   # write down how each clip sounds, to check the pronunciation
 node bin/vvv.js preview  my-movie   # play the movie in your browser, at http://localhost:8573/
 node bin/vvv.js check    my-movie   # draw every frame, and report errors and overflowing text
 node bin/vvv.js render   my-movie   # write my-movie/out/my-movie.mp4, and its cover page
@@ -121,6 +122,7 @@ It needs the gcloud CLI, logged in with `gcloud auth application-default login`,
 It has thousands of voices, native ones in each language; `node bin/vvv.js voices <dir> --lang ja` lists them.
 A line can carry a spoken style, such as "cheerful and friendly", and inline tags such as `<short pause>` or `<laugh>`.
 A per-language pronunciation dictionary in `script.json` fixes names that it misreads.
+`node bin/vvv.js hear <dir>` writes down how each clip sounds, with Gemini on the same project, so you can see the misreadings without listening.
 See [voice.md](skills/make-video/references/voice.md).
 
 ## How it works

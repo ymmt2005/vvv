@@ -14,7 +14,7 @@ VVV's timeline reads it together with `voice/manifest.json`, which `vvv voice` w
   "timing": { "lead": 0.5, "gap": 0.35, "tail": 0.6 },
   "voice": {
     "google": { "project": "my-gcp-project", "voice": "Charon", "style": "calm, friendly narrator" },
-    "pronounce": { "en": { "Orito": "Oh-ree-toe" } }
+    "pronounce": { "en": { "Orito": "oh-ree-toe" } }
   },
   "scenes": [
     { "id": "intro", "lines": [{ "lang": "en", "text": "Meet Orito." }] },

@@ -86,7 +86,7 @@ For Latin text it covers whole words only, so `AI` does not change `AIDS`; Japan
 
 ```json
 "pronounce": {
-  "en": { "Orito": "Oh-ree-toe", "Nguyen": "win" },
+  "en": { "Orito": "oh-ree-toe", "Nguyen": "win" },
   "ja": { "渋谷": "しぶや", "VVV": "ブイブイブイ" }
 }
 ```
@@ -95,5 +95,25 @@ A value is a respelling, which replaces the word in the spoken text: in English,
 Gemini has no phoneme or IPA input, so `[[ ]]` values are refused.
 It reads common acronyms such as "AI" and "ID" correctly without help.
 The `spoke …` lines that `vvv voice` prints show each line's text after the dictionary.
+Write English respellings in lowercase: Gemini reads capital letters as stress.
 
-You cannot listen to the result, so be explicit with names: add an entry for every product name and person's name in the narration before the first voice run, and tell the user which entries you added so they can check them by ear.
+## Checking pronunciation with `vvv hear`
+
+`vvv hear <dir>` sends each clip to Gemini 4 Hydrogen, which writes down how it sounds: Japanese in kana and never kanji, Chinese in pinyin, and in other languages names, brands, acronyms and numbers spelled by their sound, with the stressed syllable in capitals.
+It prints, for each line:
+
+```
+a-1 (ja)
+  text:  角田さんと東海林さんは、御徒町の会社で働いています。
+  said:  つのださんとしょうじさんは、御徒町の会社で働いています。
+  heard: つのださんとしょうじさんはおかちまちのかいしゃではたらいています
+```
+
+`said` appears only when `speech` or the dictionary changed the text.
+A line whose clip is older than its text or settings, or that Gemini gave no transcript for, prints `heard: (not heard: …)` with the reason, and `vvv hear` then exits with an error.
+Run `vvv hear` only after `vvv voice` has finished.
+Each transcript is kept in `voice/manifest.json` with a hash of its clip, so the next run transcribes only the clips that changed; `--force` transcribes them all again.
+It is billed to the same project as the voice, at a few hundred tokens a line.
+
+A transcript is a model's hearing, so it can be wrong too.
+When `heard` differs from the intended reading, respell the word anyway: a respelling does no harm when the engine was right.

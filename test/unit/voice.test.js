@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { mkdtemp, readFile, readdir, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { filterVoices, isMultilingual, listVoices, pronounce, speechRequest, wavDuration } from '../../lib/voice.js';
+import { filterVoices, hearRequest, hearResponse, isMultilingual, listVoices, pronounce, speechRequest, wavDuration } from '../../lib/voice.js';
 
 test('pronounce replaces whole words only, longest first, and is case-sensitive', () => {
   const dict = { AI: 'ay eye', ID: 'eye dee', 'AI Coworker': 'ay eye coworker', Orito: 'Oh-ree-toe' };
@@ -98,4 +98,20 @@ test('speechRequest asks for a 48 kHz WAV in the line\'s language and voice, wit
   });
   assert.deepEqual(speechRequest({ text: 'x', lang: 'ja', voice: 'v', style: 'calm', sampleRate: 48000 }).contents[0].parts[0],
     { text: 'x', speechMetadata: { style: 'calm' } });
+});
+
+test('hearRequest sends the clip with a prompt that asks for its sound, and caps the answer', () => {
+  const body = hearRequest(Buffer.from('RIFF'));
+  assert.deepEqual(body.contents[0].parts[0], { inlineData: { mimeType: 'audio/wav', data: 'UklGRg==' } });
+  assert.match(body.contents[0].parts[1].text, /Never use kanji/);
+  assert.deepEqual(body.generationConfig, { maxOutputTokens: 4096, thinkingConfig: { thinkingLevel: 'LOW' } });
+});
+
+test('hearResponse takes the text of a finished answer only', () => {
+  const answer = (finishReason, parts) => ({ candidates: [{ finishReason, content: { parts } }] });
+  assert.deepEqual(hearResponse(answer('STOP', [{ text: 'x', thought: true }, { text: ' a\n b ' }])), { text: 'a b' });
+  assert.deepEqual(hearResponse(answer('STOP', [{ text: 'x', thought: true }])), { error: 'Gemini returned no text' });
+  assert.deepEqual(hearResponse(answer('MAX_TOKENS', [{ text: 'la la la' }])), { error: 'Gemini stopped with MAX_TOKENS' });
+  assert.deepEqual(hearResponse({ promptFeedback: { blockReason: 'OTHER' } }), { error: 'Gemini stopped with OTHER' });
+  assert.deepEqual(hearResponse({}), { error: 'Gemini stopped with no candidate' });
 });
