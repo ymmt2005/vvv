@@ -108,24 +108,29 @@ When a name has several readings and the sources do not say which, ask the user.
 ### 5. Check the pronunciation
 
 You cannot listen to the clips, so let `vvv hear <dir>` listen for you.
-It transcribes each clip by how it sounds: Japanese in kana, so a wrong reading of a kanji shows, Chinese in pinyin, and in other languages names, acronyms and numbers spelled by their sound.
+It transcribes each clip by how it sounds: Japanese in kana, so a wrong reading of a kanji shows, Chinese in pinyin, and in other languages names, acronyms, numbers and words with more than one pronunciation (such as read or live) spelled by their sound.
 For each line it prints `text` (what the line says), `said` (what the engine was asked to say, when the dictionary or `speech` changed it) and `heard` (what the clip says).
 
 Check every line, word by word, against how it should sound, and give names, numbers, acronyms, kanji with several readings and loanwords the closest look.
-A transcript drops punctuation, writes particles as they sound (`は` as `わ`, `を` as `お`) and long vowels as `ー`, and may hear an interjection a little differently: none of these is a defect.
+A transcript may drop punctuation, write long vowels as `ー`, and hear an interjection a little differently: none of these is a defect.
 A different word, a wrong reading, or a wrong sound or stress in a name is.
 
 For each word spoken wrongly:
 
-1. Add or change its entry in `voice.pronounce`: hiragana for Japanese, and for other languages a respelling made of ordinary words or syllables that read one way only, in lowercase. Capital letters make Gemini stress a word, so do not copy the capitals of the transcript. Use `speech` instead when only one line needs it.
+1. Add or change its entry in `voice.pronounce`: hiragana or katakana for Japanese, and for other languages a respelling made of ordinary words or syllables that read one way only, in lowercase. Capital letters make Gemini stress a word, so do not copy the capitals of the transcript. Use `speech` instead when only one line needs it.
 2. Run `vvv voice <dir>`, then `vvv hear <dir>`, one after the other: never both at once. Only the changed lines are spoken and heard again.
 3. Repeat until every line sounds right. A take differs each time it is made, so never rely on a lucky take for a name with several readings: give it an entry.
 
-A line that prints `(not heard: …)` was not checked: the clip is older than the line, so run `vvv voice` first, or Gemini gave no transcript, so run `vvv hear` once more.
+A line that prints `(not heard: …)` was not checked: it has no clip yet or its clip is older than the line, so run `vvv voice` first, or Gemini gave no transcript, so run `vvv hear` once more.
 `vvv hear` exits with an error until every line is heard.
 
 When a word is still wrong after three tries, or you cannot tell from the transcript whether it is right, leave the best take and tell the user which line to check by ear.
-When `vvv hear` cannot run at all, for example because the project cannot use its model, tell the user, and give them every line to check by ear.
+When `vvv hear` cannot run at all, for example when it says that Gemini refused every clip because the project may not be allowed to use its model, tell the user, and give them every line to check by ear.
+
+Some mistakes do not show in a transcript, so they are for the user's ear:
+the pitch accent of Japanese words that are written alike in kana, such as 橋 and 箸;
+the particles `は` and `へ`, which a transcript writes as spelled whether they were said as "wa" and "e" or not;
+and in other languages, the stress of ordinary words.
 
 ### 6. Compose the music (`music.json`)
 
@@ -183,7 +188,7 @@ Tell the user to open the cover page in a browser.
 When the Artifact tool is available, publish `out/index.html` as the page, with the MP4 and `poster.jpg` as supporting files under the same names: `files: { "<dir-name>.mp4": "<dir>/out/<dir-name>.mp4", "poster.jpg": "<dir>/out/poster.jpg" }`.
 After a re-render, publish the page and both files again: a publish that leaves a file out keeps the old one.
 Say which voices spoke, and name two other voices that would fit, with their descriptions.
-List the pronunciation entries you added, and any line that `vvv hear` could not settle, for the user to check by ear.
+List the pronunciation entries you added, any line that `vvv hear` could not settle, and the words whose mistakes a transcript cannot show (step 5) where they matter, for the user to check by ear.
 
 ## When the user asks for changes
 

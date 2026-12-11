@@ -160,16 +160,11 @@ async function main() {
 
   if (cmd === 'hear') {
     await preflight(movieDir, log, { music: false });
-    const { hearVoice } = await import('../lib/voice.js');
-    const lines = await hearVoice(movieDir, { force: values.force, log });
-    const one = (s) => s.replace(/\s*\n\s*/g, ' ');
-    for (const l of lines) {
-      process.stdout.write(`${l.id} (${l.lang})\n  text:  ${one(l.text)}\n`);
-      if (l.spoken !== l.text) process.stdout.write(`  said:  ${one(l.spoken)}\n`);
-      process.stdout.write(`  heard: ${l.heard === null ? `(not heard: ${l.why})` : one(l.heard)}\n`);
-    }
+    const { hearVoice, hearReport } = await import('../lib/voice.js');
+    const report = hearReport(await hearVoice(movieDir, { force: values.force, log }));
+    process.stdout.write(report.text);
     // The check is not complete until every line is heard.
-    if (lines.some((l) => l.heard === null)) process.exitCode = 1;
+    if (!report.complete) process.exitCode = 1;
     return;
   }
 

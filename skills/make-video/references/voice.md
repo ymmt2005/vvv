@@ -95,11 +95,11 @@ A value is a respelling, which replaces the word in the spoken text: in English,
 Gemini has no phoneme or IPA input, so `[[ ]]` values are refused.
 It reads common acronyms such as "AI" and "ID" correctly without help.
 The `spoke …` lines that `vvv voice` prints show each line's text after the dictionary.
-Write English respellings in lowercase: Gemini reads capital letters as stress.
+Write respellings in Latin letters in lowercase: Gemini reads capital letters as stress.
 
 ## Checking pronunciation with `vvv hear`
 
-`vvv hear <dir>` sends each clip to Gemini 4 Hydrogen, which writes down how it sounds: Japanese in kana and never kanji, Chinese in pinyin, and in other languages names, brands, acronyms and numbers spelled by their sound, with the stressed syllable in capitals.
+`vvv hear <dir>` sends each clip to Gemini 4 Hydrogen, which writes down how it sounds: Japanese in kana and never kanji, Chinese in pinyin, and in other languages names, brands, acronyms, numbers and words with more than one pronunciation (such as read or live) spelled by their sound, with the stressed syllable in capitals.
 It prints, for each line:
 
 ```
@@ -110,10 +110,12 @@ a-1 (ja)
 ```
 
 `said` appears only when `speech` or the dictionary changed the text.
-A line whose clip is older than its text or settings, or that Gemini gave no transcript for, prints `heard: (not heard: …)` with the reason, and `vvv hear` then exits with an error.
+A line with no clip yet, a clip older than its text or settings, or no transcript from Gemini, prints `heard: (not heard: …)` with the reason, and `vvv hear` then exits with an error.
+When Gemini refuses every clip it is sent, two or all there were, `vvv hear` stops: the project may not be allowed to use the model.
 Run `vvv hear` only after `vvv voice` has finished.
 Each transcript is kept in `voice/heard.json` with a hash of its clip, so the next run transcribes only the clips that changed; `--force` transcribes them all again.
 It is billed to the same project as the voice, at a few hundred tokens a line.
 
 A transcript is a model's hearing, so it can be wrong too.
 When `heard` differs from the intended reading, respell the word anyway: a respelling does no harm when the engine was right.
+A transcript cannot show Japanese pitch accent, whether the particles `は` and `へ` were said as "wa" and "e", or the stress of ordinary words in other languages.

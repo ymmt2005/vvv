@@ -1,11 +1,12 @@
 // @ts-check
-// The voice step with a fake engine: what it regenerates, what it keeps, and what it leaves after a failure.
+// The voice step with a fake engine: what it regenerates, what it keeps, and what it leaves after a failure;
+// and vvv hear with a fake Gemini: what it hears, what it reuses, and how it fails.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdir, mkdtemp, readFile, readdir, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { ENGINES, generateVoice, hearVoice } from '../../lib/voice.js';
+import { ENGINES, generateVoice, hearReport, hearVoice } from '../../lib/voice.js';
 
 /** A WAV of `seconds` of silence at 1 kHz, mono 16-bit. */
 function wav(seconds) {
@@ -32,11 +33,17 @@ function fakeEngine({ failOn = null } = {}) {
   };
 }
 
+/** Write a script.json of one scene "a" with these lines. */
+const script = (dir, lines) => writeFile(join(dir, 'script.json'), JSON.stringify({ scenes: [{ id: 'a', lines }] }));
+
 async function movie(lines) {
   const dir = await mkdtemp(join(tmpdir(), 'vvv-voice-'));
-  await writeFile(join(dir, 'script.json'), JSON.stringify({ scenes: [{ id: 'a', lines }] }));
+  await script(dir, lines);
   return dir;
 }
+
+/** The line id in a Vertex call's description, such as 'hearing line "a-1"'. */
+const idOf = (what) => what.match(/"(.+)"/)[1];
 
 const manifest = async (dir) => JSON.parse(await readFile(join(dir, 'voice', 'manifest.json'), 'utf8'));
 const heardFile = async (dir) => JSON.parse(await readFile(join(dir, 'voice', 'heard.json'), 'utf8'));
@@ -49,7 +56,7 @@ test('only changed lines are spoken again, and clips of removed lines are delete
   assert.deepEqual(e1.spoken, ['a-1', 'a-2']);
   assert.ok(Math.abs((await manifest(dir)).lines['a-2'].duration - 0.6) < 1e-9);
 
-  await writeFile(join(dir, 'script.json'), JSON.stringify({ scenes: [{ id: 'a', lines: [{ lang: 'en', text: 'hello there' }] }] }));
+  await script(dir, [{ lang: 'en', text: 'hello there' }]);
   const e2 = fakeEngine();
   await generateVoice(dir, { engine: e2, log: quiet });
   assert.deepEqual(e2.spoken, ['a-1']);
@@ -64,7 +71,7 @@ test('only changed lines are spoken again, and clips of removed lines are delete
 test('a failed run leaves every clip matching its manifest entry, and the next run resumes', async () => {
   const dir = await movie([{ lang: 'en', text: 'one' }, { lang: 'en', text: 'two' }]);
   await generateVoice(dir, { engine: fakeEngine(), log: quiet });
-  await writeFile(join(dir, 'script.json'), JSON.stringify({ scenes: [{ id: 'a', lines: [{ lang: 'en', text: 'one, much longer now' }, { lang: 'en', text: 'two, changed' }] }] }));
+  await script(dir, [{ lang: 'en', text: 'one, much longer now' }, { lang: 'en', text: 'two, changed' }]);
   await assert.rejects(generateVoice(dir, { engine: fakeEngine({ failOn: 'a-2' }), log: quiet }), /engine failed on a-2/);
   const m = await manifest(dir);
   assert.ok(Math.abs(m.lines['a-1'].duration - 2.0) < 1e-9, 'the new clip of a-1 is recorded');
@@ -116,7 +123,7 @@ test('hearVoice hears each clip once, and again when it changes or with force', 
   await assert.rejects(generateVoice(dir, { engine: fakeEngine({ failOn: 'a-2' }), log: quiet }), /engine failed on a-2/);
   const sent = [];
   const call = async (path, body, what) => {
-    const id = what.match(/"(.+)"/)[1];
+    const id = idOf(what);
     sent.push(path);
     assert.equal(body.contents[0].parts[0].inlineData.data, (await readFile(join(dir, 'voice', `${id}.wav`))).toString('base64'));
     return said(' heh-LOH\n thair ');
@@ -148,7 +155,7 @@ test('hearVoice does not hear a clip older than its line, and goes on past a lin
   const replies = { 'a-1': said('wun'), 'a-2': { candidates: [{ finishReason: 'SAFETY' }] }, 'a-3': said('three') };
   const sent = [];
   const call = async (path, body, what) => {
-    const id = what.match(/"(.+)"/)[1];
+    const id = idOf(what);
     sent.push(id);
     return replies[id];
   };
@@ -157,7 +164,7 @@ test('hearVoice does not hear a clip older than its line, and goes on past a lin
   assert.deepEqual(Object.keys((await heardFile(dir)).lines), ['a-1', 'a-3'], 'a failure is not kept');
 
   // The script changes, but vvv voice has not run yet.
-  await writeFile(join(dir, 'script.json'), JSON.stringify({ scenes: [{ id: 'a', lines: [{ lang: 'en', text: 'won' }, { lang: 'en', text: '<laugh>' }, { lang: 'en', text: 'three' }] }] }));
+  await script(dir, [{ lang: 'en', text: 'won' }, { lang: 'en', text: '<laugh>' }, { lang: 'en', text: 'three' }]);
   const again = await hearVoice(dir, { engine: fakeEngine(), call, log: quiet });
   assert.deepEqual(again.map((r) => r.why), ['the clip is older than the line: run "vvv voice"', 'Gemini stopped with SAFETY', null]);
   assert.deepEqual(sent, ['a-1', 'a-2', 'a-3', 'a-2']);
@@ -168,7 +175,7 @@ test('a clip that vvv voice replaces while Gemini listens is heard again next ti
   await generateVoice(dir, { engine: fakeEngine(), log: quiet });
   const call = async () => {
     // vvv voice speaks a longer line while Gemini listens to the old clip.
-    await writeFile(join(dir, 'script.json'), JSON.stringify({ scenes: [{ id: 'a', lines: [{ lang: 'en', text: 'a much longer line' }] }] }));
+    await script(dir, [{ lang: 'en', text: 'a much longer line' }]);
     await generateVoice(dir, { engine: fakeEngine(), log: quiet });
     return said('short');
   };
@@ -184,7 +191,7 @@ test('hearVoice drops the transcripts of removed lines, and hears every clip aga
   let calls = 0;
   const call = async () => { calls++; return said('x'); };
   await hearVoice(dir, { engine: fakeEngine(), call, log: quiet });
-  await writeFile(join(dir, 'script.json'), JSON.stringify({ scenes: [{ id: 'a', lines: [{ lang: 'en', text: 'one' }] }] }));
+  await script(dir, [{ lang: 'en', text: 'one' }]);
   await hearVoice(dir, { engine: fakeEngine(), call, log: quiet });
   assert.equal(calls, 2);
   assert.deepEqual(Object.keys((await heardFile(dir)).lines), ['a-1']);
@@ -210,4 +217,59 @@ test('hearVoice goes on past a clip Gemini refuses, and stops when it cannot use
   const out = await hearVoice(dir, { engine: fakeEngine(), call: fail(400), log: quiet });
   assert.deepEqual(out.map((r) => [r.heard, r.why]), [[null, 'hearing line "a-1" failed: 400 nope'], ['too', null]]);
   await assert.rejects(hearVoice(dir, { engine: fakeEngine(), call: fail(403), log: quiet }), /failed: 403/);
+});
+
+test('hearVoice on a movie that has no voice/ yet says to run vvv voice', async () => {
+  const dir = await movie([{ lang: 'en', text: 'one' }]);
+  const out = await hearVoice(dir, { engine: fakeEngine(), call: async () => assert.fail('no call'), log: quiet });
+  assert.deepEqual(out.map((r) => r.why), ['no clip yet: run "vvv voice"']);
+});
+
+test('hearVoice stops when Gemini refuses every clip it sends, two or all there were', async () => {
+  const dir = await movie([{ lang: 'en', text: 'one' }, { lang: 'en', text: 'two' }, { lang: 'en', text: 'three' }]);
+  await generateVoice(dir, { engine: fakeEngine(), log: quiet });
+  const sent = [];
+  const refuse = async (path, body, what) => {
+    sent.push(idOf(what));
+    throw Object.assign(new Error(`${what} failed: 400 model not allowed`), { status: 400 });
+  };
+  await assert.rejects(hearVoice(dir, { engine: fakeEngine(), call: refuse, log: quiet }),
+    /Gemini refused all 2 clip\(s\) vvv hear sent, so it cannot hear this movie; the project may not be allowed to use gemini-4-hydrogen\. hearing line "a-2" failed: 400 model not allowed/);
+  assert.deepEqual(sent, ['a-1', 'a-2'], 'the third clip is not sent');
+
+  // With the others heard, the one clip left to hear is all there is.
+  await hearVoice(dir, { engine: fakeEngine(), call: async (path, body, what) => (idOf(what) === 'a-1' ? refuse(path, body, what) : said('x')), log: quiet }).catch(() => {});
+  await script(dir, [{ lang: 'en', text: 'won' }, { lang: 'en', text: 'two' }, { lang: 'en', text: 'three' }]);
+  await generateVoice(dir, { engine: fakeEngine(), log: quiet });
+  await assert.rejects(hearVoice(dir, { engine: fakeEngine(), call: refuse, log: quiet }), /refused all 1 clip/);
+});
+
+test('a run that stops keeps the transcripts it made, and those of the lines it did not reach', async () => {
+  const dir = await movie([{ lang: 'en', text: 'one' }, { lang: 'en', text: 'two' }, { lang: 'en', text: 'three' }]);
+  await generateVoice(dir, { engine: fakeEngine(), log: quiet });
+  await hearVoice(dir, { engine: fakeEngine(), call: async () => said('old'), log: quiet });
+  const call = async (path, body, what) => {
+    if (idOf(what) === 'a-2') throw Object.assign(new Error(`${what} failed: 403 no access`), { status: 403 });
+    return said('new');
+  };
+  await assert.rejects(hearVoice(dir, { engine: fakeEngine(), call, log: quiet, force: true }), /403 no access/);
+  const lines = (await heardFile(dir)).lines;
+  assert.deepEqual([lines['a-1'].text, lines['a-2'].text, lines['a-3'].text], ['new', 'old', 'old']);
+});
+
+test('a transcript entry without text is heard again instead of crashing', async () => {
+  const dir = await movie([{ lang: 'en', text: 'one' }]);
+  await generateVoice(dir, { engine: fakeEngine(), log: quiet });
+  await hearVoice(dir, { engine: fakeEngine(), call: async () => said('wun'), log: quiet });
+  const { clip } = (await heardFile(dir)).lines['a-1'];
+  await writeFile(join(dir, 'voice', 'heard.json'), JSON.stringify({ lines: { 'a-1': { clip, text: 5 } } }));
+  const out = await hearVoice(dir, { engine: fakeEngine(), call: async () => said('wun again'), log: quiet });
+  assert.equal(out[0].heard, 'wun again');
+});
+
+test('hearReport prints said only when the text changed, says why a line was not heard, and whether all were', () => {
+  const ok = hearReport([{ id: 'a-1', lang: 'ja', text: '角田\nさん', spoken: '角田\nさん', heard: 'かどたさん', why: null }]);
+  assert.deepEqual(ok, { text: 'a-1 (ja)\n  text:  角田 さん\n  heard: かどたさん\n', complete: true });
+  const not = hearReport([{ id: 'a-2', lang: 'en', text: 'Cybozu', spoken: 'sigh-boh-zoo', heard: null, why: 'refused:\n  400' }]);
+  assert.deepEqual(not, { text: 'a-2 (en)\n  text:  Cybozu\n  said:  sigh-boh-zoo\n  heard: (not heard: refused: 400)\n', complete: false });
 });
