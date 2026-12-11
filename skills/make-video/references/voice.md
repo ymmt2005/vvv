@@ -71,7 +71,8 @@ Gemini speaks tags in angle brackets where they appear in the text, such as a pa
 - Write tags in English, also in Japanese and other languages: `"えっと… <short pause> 実は、<laugh> まだ決めていません。"`.
 - Tags are for human sounds only; sound effects such as applause belong in `music.json`.
 
-VVV removes the tags from the subtitles and from the line text that `movie.js` gets, such as in a speech bubble.
+VVV removes these tags from the subtitles and from the line text that `movie.js` gets, such as in a speech bubble.
+Other text in angle brackets, such as `<input>`, stays as written.
 
 Capital letters stress a word: `"This is a VERY important point!"`.
 Put such a line in `speech`, so the subtitle keeps normal case.

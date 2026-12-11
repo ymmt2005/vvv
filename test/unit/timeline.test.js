@@ -111,7 +111,8 @@ test('stripTags removes inline tags, keeping a space between Latin words and a l
   assert.equal(stripTags('one <laugh> <sigh> two'), 'one two');
   assert.equal(stripTags('First line\n<sigh> second'), 'First line\nsecond');
   assert.equal(stripTags('えっと… <short pause> 実は、<laugh> まだです。'), 'えっと…実は、まだです。');
-  assert.equal(stripTags('a < b and c > d, <Not a tag>'), 'a < b and c > d, <Not a tag>');
+  assert.equal(stripTags('Wait<short pause>what? (<laugh>yes)'), 'Wait what? (yes)');
+  assert.equal(stripTags('Use the <input> element, a Map<string>, a < b and <Not a tag>.'), 'Use the <input> element, a Map<string>, a < b and <Not a tag>.');
 });
 
 test('movie.js and the subtitles get text without inline tags, and an explicit caption is kept as written', () => {
@@ -121,4 +122,13 @@ test('movie.js and the subtitles get text without inline tags, and an explicit c
   ] }] }, { lines: {} });
   assert.deepEqual(tl.lines.map((l) => l.caption), ['Well maybe.', 'Hi <sigh>']);
   assert.deepEqual(tl.lines.map((l) => l.text), ['Well maybe.', 'Hi']);
+});
+
+test('clips from an engine VVV no longer has are left out, with a warning', () => {
+  const old = { engine: 'piper-plus', credits: ['音声: x'], lines: { 'a-1': { duration: 2, file: 'a-1.wav', rate: 1.1 } } };
+  const tl = buildTimeline({ scenes: [{ id: 'a', lines: [{ lang: 'en', text: 'one' }] }] }, old);
+  assert.equal(tl.lines[0].file, null);
+  assert.match(tl.warnings[0], /voice\/ holds clips from piper-plus, which VVV no longer uses\. Run "vvv voice"/);
+  const now = buildTimeline({ scenes: [{ id: 'a', lines: [{ lang: 'en', text: 'one' }] }] }, { ...old, engine: 'google' });
+  assert.equal(now.lines[0].file, 'a-1.wav');
 });

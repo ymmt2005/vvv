@@ -12,7 +12,7 @@
  *             size?: [number, number], fps?: number, captions?: boolean, timing?: Partial<Timing>,
  *             credits?: string[], creditsDuration?: number, voice?: object, scenes: ScriptScene[] }} Script
  * @typedef {{ duration: number, file: string }} VoiceClip
- * @typedef {{ lines: Record<string, VoiceClip> }} VoiceManifest
+ * @typedef {{ engine?: string, lines: Record<string, VoiceClip> }} VoiceManifest
  * @typedef {{ id: string, lang: string, text: string, who: string | null, caption: string | false, start: number, end: number,
  *             file: string | null, estimated: boolean }} TimedLine
  * @typedef {{ id: string, index: number, chapter: string | null, start: number, end: number, duration: number, transition: number, lines: TimedLine[] }} TimedScene
@@ -23,26 +23,33 @@
 
 export const DEFAULT_TIMING = Object.freeze({ lead: 0.5, gap: 0.35, tail: 0.8 });
 
-const TAG_ONE = String.raw`<[a-z][a-z-]*(?: [a-z-]+)*>`;
+// The tags that Google's Gemini TTS documents. Other text in angle brackets, such as <input>, is kept.
+export const TAG_NAMES = [
+  'short pause', 'long pause', 'argh', 'breath', 'heavy breath', 'exhales', 'cackle', 'cheer', 'chuckle', 'chuckles',
+  'cough', 'cry', 'gasp', 'giggle', 'groan', 'growl', 'grunt', 'grr', 'hiss', 'laugh', 'laughter', 'moan', 'pant',
+  'pff', 'phew', 'scream', 'shout', 'shriek', 'sigh', 'sighs', 'sneeze', 'snicker', 'snort', 'sob', 'throat-clearing',
+  'tsk', 'whimper', 'whispers', 'whispering', 'yawn',
+];
+const TAG_ONE = `<(?:${TAG_NAMES.join('|')})>`;
 const TAGS = new RegExp(String.raw`(\s*)${TAG_ONE}(?:\s*${TAG_ONE})*(\s*)`, 'g');
 const CJK = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}　-〿＀-￯]/u;
-const CLOSING = /[,.!?;:)\]}…'"]/;
+const OPENING = /[(\[{'"“‘¿¡]/;
+const CLOSING = /[,.!?;:)\]}…'"”’]/;
 
 /**
  * Remove the voice engine's inline tags, such as <short pause> or <laugh>, from text that is shown
- * on screen. A run of tags that had a line break around
- * it leaves the break; one between two Latin words leaves a space; at either end of the text, next
- * to Japanese or Chinese, or before punctuation, it leaves nothing.
+ * on screen. A run of tags with a line break around it leaves the break. Between two words it
+ * leaves a space, but nothing at either end of the text, next to Japanese or Chinese, or next to
+ * punctuation that hugs a word.
  * @param {string} text
  */
 export function stripTags(text) {
   return text.replace(TAGS, (m, before, after, off, s) => {
     const prev = s[off - 1];
     const next = s[off + m.length];
-    const space = before + after;
-    if (!space || !prev || !next) return '';
-    if (space.includes('\n')) return '\n';
-    return CJK.test(prev) || CJK.test(next) || CLOSING.test(next) ? '' : ' ';
+    if (!prev || !next) return '';
+    if ((before + after).includes('\n')) return '\n';
+    return CJK.test(prev) || CJK.test(next) || OPENING.test(prev) || CLOSING.test(next) ? '' : ' ';
   });
 }
 
@@ -69,8 +76,12 @@ export function buildTimeline(script, voice) {
   const [width, height] = script.size ?? [1920, 1080];
   const fps = script.fps ?? 30;
   const base = { ...DEFAULT_TIMING, ...script.timing };
+  // Clips from an engine VVV no longer has, such as piper-plus, were timed for a playback rate
+  // and need a credit that VVV no longer adds: leave them out until "vvv voice" replaces them.
+  const stale = voice?.engine !== undefined && voice.engine !== 'google';
+  if (stale) warnings.push(`voice/ holds clips from ${voice?.engine}, which VVV no longer uses. Run "vvv voice" to speak them again.`);
   // Look clips up only among the manifest's own keys, so an id such as "constructor" is not found on Object.prototype.
-  const clips = voice?.lines ?? {};
+  const clips = stale ? {} : voice?.lines ?? {};
   const clipOf = (id) => (Object.hasOwn(clips, id) ? clips[id] : null);
 
   const ids = new Set();
