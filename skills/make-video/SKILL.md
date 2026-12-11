@@ -23,7 +23,7 @@ Setup downloads the pinned Japanese font into `~/.cache/vvv`, and Chromium into 
 It is safe to repeat.
 
 The voice comes from Google Cloud: the gcloud CLI must be logged in with `gcloud auth application-default login`, and the project needs the Vertex AI API.
-When `vvv voice` fails to authenticate or finds no project, ask the user to fix that; do not work around it.
+When `vvv voice` or `vvv voices` fails to authenticate or finds no project, ask the user to fix that; do not work around it.
 
 ## Workflow
 
@@ -88,12 +88,12 @@ Choose the voice from the brief, and from the voices Google offers today:
    - One narrator across several languages: `--multilingual`.
    - Add `--gender`, and when the list is still long, `--search` with a word from the brief, such as `narrator`, `teacher`, `podcast` or `calm`.
 3. **Read the descriptions**, and pick the voice whose age, role and tone fit the audience and the tone of the video. Prefer the standard accent of the language unless the brief asks for a regional one.
-   When nothing fits, widen the search: drop `--search`, then `--gender`, then try `--multilingual`.
+   When nothing fits, widen the search: drop `--search`, then `--gender`, then try `--multilingual`, which lists the voices that speak every language whatever `--lang` says.
 4. **Several characters** each get a voice of their own, set per line in `voice.name`. Give them different genders, pitches or ages, so viewers tell them apart by ear.
 5. **Leave `style` out** at first. Add a few words, such as `"warm and calm"`, only when the brief's tone needs it.
 
 Do not wait for the user to choose: put the best fit in `script.json` and go on.
-When you deliver the video, name the voice and two alternatives with their descriptions; another voice regenerates the clips on the next `vvv voice`.
+Another voice later regenerates only the clips it speaks, on the next `vvv voice`.
 
 Then run `vvv voice <dir>`.
 It speaks only the lines whose text or voice settings changed.

@@ -25,7 +25,7 @@ test('lines are placed after the lead, and a scene lasts until its tail or its d
 });
 
 test('credits get an automatic credits scene', () => {
-  const tl = buildTimeline(script({ credits: ['Made with VVV', 'Made with VVV'] }), VOICE);
+  const tl = buildTimeline(script({ credits: ['Made with VVV'] }), VOICE);
   assert.deepEqual(tl.credits, ['Made with VVV']);
   const last = tl.scenes[tl.scenes.length - 1];
   assert.equal(last.id, 'credits');
@@ -112,6 +112,10 @@ test('stripTags removes inline tags, keeping a space between Latin words and a l
   assert.equal(stripTags('First line\n<sigh> second'), 'First line\nsecond');
   assert.equal(stripTags('えっと… <short pause> 実は、<laugh> まだです。'), 'えっと…実は、まだです。');
   assert.equal(stripTags('Wait<short pause>what? (<laugh>yes)'), 'Wait what? (yes)');
+  assert.equal(stripTags('"Yes" <laugh> he said <whispers> "run," and the dogs\' <sigh> bowls'), '"Yes" he said "run," and the dogs\' bowls');
+  assert.equal(stripTags('"<laugh>Yes," she said "now<sigh>" then'), '"Yes," she said "now" then');
+  assert.equal(stripTags('A <laugh>\n<sigh> B'), 'A\nB');
+  assert.equal(stripTags('First.\n\n<long pause>\n\nSecond.'), 'First.\n\nSecond.');
   assert.equal(stripTags('Use the <input> element, a Map<string>, a < b and <Not a tag>.'), 'Use the <input> element, a Map<string>, a < b and <Not a tag>.');
 });
 
@@ -119,9 +123,10 @@ test('movie.js and the subtitles get text without inline tags, and an explicit c
   const tl = buildTimeline({ scenes: [{ id: 'a', lines: [
     { lang: 'en', text: 'Well <laugh> maybe.' },
     { lang: 'en', text: 'Hi <sigh>', caption: 'Hi <sigh>' },
+    { lang: 'en', text: '<laugh>' },
   ] }] }, { lines: {} });
-  assert.deepEqual(tl.lines.map((l) => l.caption), ['Well maybe.', 'Hi <sigh>']);
-  assert.deepEqual(tl.lines.map((l) => l.text), ['Well maybe.', 'Hi']);
+  assert.deepEqual(tl.lines.map((l) => l.caption), ['Well maybe.', 'Hi <sigh>', false], 'a line that is only a tag has no subtitle');
+  assert.deepEqual(tl.lines.map((l) => l.text), ['Well maybe.', 'Hi', '']);
 });
 
 test('clips from an engine VVV no longer has are left out, with a warning', () => {

@@ -91,7 +91,7 @@ node bin/vvv.js render   my-movie   # write my-movie/out/my-movie.mp4, and its c
 Open it in a browser to watch the movie, with its chapters, full-page and full-screen modes, and the controls in the movie's language.
 
 `node bin/vvv.js help` lists every command and option.
-[`examples/wonderful-day/`](examples/wonderful-day/) is a longer movie: a cartoon with four characters, voiced by one voice at different pitches.
+[`examples/wonderful-day/`](examples/wonderful-day/) is a longer movie: a cartoon with four characters, each speaking with a voice of its own.
 
 The MP4 holds H.264 video and Opus audio.
 Chrome on Linux cannot encode AAC.

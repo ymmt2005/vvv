@@ -24,7 +24,7 @@
 export const DEFAULT_TIMING = Object.freeze({ lead: 0.5, gap: 0.35, tail: 0.8 });
 
 // The tags that Google's Gemini TTS documents. Other text in angle brackets, such as <input>, is kept.
-export const TAG_NAMES = [
+const TAG_NAMES = [
   'short pause', 'long pause', 'argh', 'breath', 'heavy breath', 'exhales', 'cackle', 'cheer', 'chuckle', 'chuckles',
   'cough', 'cry', 'gasp', 'giggle', 'groan', 'growl', 'grunt', 'grr', 'hiss', 'laugh', 'laughter', 'moan', 'pant',
   'pff', 'phew', 'scream', 'shout', 'shriek', 'sigh', 'sighs', 'sneeze', 'snicker', 'snort', 'sob', 'throat-clearing',
@@ -32,15 +32,18 @@ export const TAG_NAMES = [
 ];
 const TAG_ONE = `<(?:${TAG_NAMES.join('|')})>`;
 const TAGS = new RegExp(String.raw`(\s*)${TAG_ONE}(?:\s*${TAG_ONE})*(\s*)`, 'g');
+const TAG_SPLIT = new RegExp(TAG_ONE);
 const CJK = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}　-〿＀-￯]/u;
-const OPENING = /[(\[{'"“‘¿¡]/;
-const CLOSING = /[,.!?;:)\]}…'"”’]/;
+const OPENING = /[(\[{“‘¿¡]/;
+const CLOSING = /[,.!?;:)\]}…”’]/;
+const STRAIGHT = /['"]/;
 
 /**
  * Remove the voice engine's inline tags, such as <short pause> or <laugh>, from text that is shown
- * on screen. A run of tags with a line break around it leaves the break. Between two words it
- * leaves a space, but nothing at either end of the text, next to Japanese or Chinese, or next to
- * punctuation that hugs a word.
+ * on screen. A run of tags keeps the most line breaks that stood together in it, so a paragraph
+ * break stays one. Between two words it leaves a space, but nothing at either end of the text,
+ * next to Japanese or Chinese, after an opening bracket or quote, or before closing punctuation.
+ * A straight quote opens when no word is before it, and closes when no word follows it.
  * @param {string} text
  */
 export function stripTags(text) {
@@ -48,8 +51,11 @@ export function stripTags(text) {
     const prev = s[off - 1];
     const next = s[off + m.length];
     if (!prev || !next) return '';
-    if ((before + after).includes('\n')) return '\n';
-    return CJK.test(prev) || CJK.test(next) || OPENING.test(prev) || CLOSING.test(next) ? '' : ' ';
+    const breaks = Math.max(...m.split(TAG_SPLIT).map((ws) => ws.split('\n').length - 1));
+    if (breaks) return '\n'.repeat(breaks);
+    const opens = OPENING.test(prev) || (STRAIGHT.test(prev) && !/\S/.test(s[off - 2] ?? ''));
+    const closes = CLOSING.test(next) || (STRAIGHT.test(next) && !/[^\s,.!?;:)\]}…]/.test(s[off + m.length + 1] ?? ''));
+    return CJK.test(prev) || CJK.test(next) || opens || closes ? '' : ' ';
   });
 }
 
@@ -121,7 +127,8 @@ export function buildTimeline(script, voice) {
       const text = stripTags(l.text);
       const line = {
         id, lang: l.lang, text, who: l.who ?? null,
-        caption: l.caption === false ? false : (l.caption ?? text),
+        // A line that is only a tag, such as a laugh, has nothing to show.
+        caption: l.caption === false ? false : (l.caption ?? (text || false)),
         start: t, end: t + len, file: clip ? clip.file : null, estimated: !clip,
       };
       t += len;
@@ -141,7 +148,7 @@ export function buildTimeline(script, voice) {
   };
 
   script.scenes.forEach(place);
-  const credits = (script.credits ?? []).filter((c, i, a) => a.indexOf(c) === i);
+  const credits = script.credits ?? [];
   if (credits.length > 0 && !ids.has('credits')) place({ id: 'credits', duration: script.creditsDuration ?? 3, transition: 0.5 });
 
   const duration = cursor;

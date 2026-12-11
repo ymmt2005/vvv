@@ -3,7 +3,7 @@
 // vvv: the command-line tool. Run "vvv help" for usage.
 
 import { parseArgs } from 'node:util';
-import { mkdir, rm, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { basename, join, resolve, dirname } from 'node:path';
 import { execFileSync } from 'node:child_process';
@@ -21,9 +21,10 @@ commands:
   voices  [<movie-dir>]       list the voices, one per line: id, gender, pitch, accent and what each
                               is for; billed to --project, script.json's project or gcloud's project
             --lang ja           voices native to a language, or to a region of it, such as en-GB
-            --multilingual      only the voices that speak every language, such as Charon
+            --multilingual      only the voices that speak every language, such as Charon; ignores --lang
             --gender female     female, male or neutral
-            --search WORDS      words that all appear in a voice's id or description, such as "narrator"
+            --search WORDS      words that all appear in a voice's id, name, accent or description,
+                                such as "narrator"
             --refresh           fetch the list again; it is cached for a day
             --project ID        the GCP project to bill
   info    <movie-dir>         print the timeline (times from the movie's start) and warnings, as JSON
@@ -100,7 +101,6 @@ async function main() {
   if (cmd === 'voices') {
     let project = values.project;
     if (!project && dirArg) {
-      const { readFile } = await import('node:fs/promises');
       project = JSON.parse(await readFile(join(resolve(dirArg), 'script.json'), 'utf8')).voice?.google?.project;
     }
     const { listVoices, filterVoices } = await import('../lib/voice.js');

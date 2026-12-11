@@ -52,7 +52,7 @@ It must depend only on `s`:
 | `T` | Seconds since the movie started, for motion that continues across scenes. |
 | `w`, `h` | Frame size. |
 | `state` | What `setup` returned. |
-| `line(id)` | One of the scene's lines, by its id or by its index from 0. It has `start`, `end` (scene-local seconds), `active`, `p` (progress), `text`, `who`. |
+| `line(id)` | One of the scene's lines, by its id or by its index from 0. It has `start`, `end` (scene-local seconds), `active`, `p` (progress), `text` (without inline tags such as `<laugh>`), `who`. |
 | `lines` | All of the scene's lines. |
 | `notes(name)` | The notes of the `music.json` track with that `name`, each with `start` and `end` (scene-local seconds), `pitch` and `vel`. See [music.md](music.md#sounds-in-step-with-the-picture). |
 | `music` | The expanded score, or `null` without `music.json`. See [music.md](music.md#sounds-in-step-with-the-picture). |

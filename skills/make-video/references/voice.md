@@ -32,19 +32,19 @@ Choose the voice for who is speaking: gender, age and accent belong to the voice
 `vvv voices` lists the voices Google offers, one per line: id, gender, pitch, accent and a description of the voice and what it suits.
 
 ```sh
-node bin/vvv.js voices my-movie --lang ja --gender female
-node bin/vvv.js voices my-movie --lang en-GB --search narrator
-node bin/vvv.js voices my-movie --multilingual
+vvv voices my-movie --lang ja --gender female
+vvv voices my-movie --lang en-GB --search narrator
+vvv voices my-movie --multilingual
 ```
 
 - `--lang` takes a language, such as `ja`, or a language and region, such as `en-GB` or `es-419`. It lists the voices native to it, which sound the most natural in it.
-- `--multilingual` lists the voices that speak every language, such as Charon or Kore, for one narrator across several languages.
+- `--multilingual` lists the voices that speak every language, such as Charon or Kore, for one narrator across several languages. They all speak the language of `--lang`, so `--lang` does not narrow them.
 - `--gender` is `female`, `male` or `neutral`.
-- `--search` keeps the voices whose id or description holds every word given, such as `narrator`, `teacher` or `calm`.
+- `--search` keeps the voices whose id, name, accent or description holds every word given, such as `narrator`, `teacher` or `calm`.
 
 The list is cached for a day, so run it as often as you like; `--refresh` fetches it again.
 Put the id in `voice` or a line's `voice.name`, such as `"ja-jp-storyteller-5"` or `"Charon"`.
-A voice the project designed in the Google Cloud console (Preview), with an id that starts with `voice_`, is listed and works the same way.
+A voice the project designed in the Google Cloud console (Preview), with an id that starts with `voice_`, is listed and works the same way; one designed without a language passes every `--lang`.
 
 ### Style
 
