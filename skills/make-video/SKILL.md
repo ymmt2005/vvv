@@ -78,18 +78,17 @@ Every message names the field and suggests the closest valid name for a misspelt
 ### 4. Generate the voice
 
 VVV speaks with Google's Gemini TTS, billed to the GCP project in `voice.google.project`, or else to the gcloud CLI's project.
-It has over 2,000 voices, native ones in each language, and takes a spoken style and inline tags such as `<short pause>` or `<laugh>`.
+It has thousands of voices, native ones in each language, and takes a spoken style and inline tags such as `<short pause>` or `<laugh>`.
 
-Choose the voice from the brief, as follows:
+Choose the voice from the brief, and from the voices Google offers today:
 
 1. **Keep what the user said.** A gender, age, accent or a voice they named decides the voice. It never goes into `style`.
-2. **Narration in one language other than English** takes a native voice. Search the library with the language, the gender and a word for the role:
-   `vvv voices <dir> --lang ja --gender male --search storyteller`.
-   Useful role words are `storyteller` (documentaries, stories), `podcaster` (news, digests), `training` (how-to and instructional videos), `tutor` (lessons), `advisor` (serious, trustworthy), `commercial` (promotions) and `techagent` (product and tech explainers).
-   Read the descriptions, and pick the voice whose age and tone fit the audience. Prefer the standard accent, such as Tokyo Japanese, unless the brief asks for a regional one.
-   Match the region of the audience where a language has several: `es-ES` for Spain and `es-419` for Latin America, `pt-BR` and `pt-PT`, `fr-FR` and `fr-CA`.
-   Not every language has every role: French has no `storyteller`, and Chinese has only two native voices. When nothing fits, search without `--search`, or take a named voice.
-3. **English narration, or one narrator for several languages,** takes a named voice from the table in [references/voice.md](references/voice.md#choosing-a-voice), by its "Recommended for" column: for example Charon or Kore for a technical explainer, Puck or Leda for a playful one, and Vindemiatrix for children.
+2. **List the candidates** with `vvv voices <dir>`, narrowed by what the brief says ([references/voice.md](references/voice.md#choosing-a-voice) explains the options):
+   - Narration in one language: `--lang` with the language, and the region of the audience where it has several, such as `en-US` or `en-GB`, `es-ES` or `es-419`. Native voices sound the most natural.
+   - One narrator across several languages: `--multilingual`.
+   - Add `--gender`, and when the list is still long, `--search` with a word from the brief, such as `narrator`, `teacher`, `podcast` or `calm`.
+3. **Read the descriptions**, and pick the voice whose age, role and tone fit the audience and the tone of the video. Prefer the standard accent of the language unless the brief asks for a regional one.
+   When nothing fits, widen the search: drop `--search`, then `--gender`, then try `--multilingual`.
 4. **Several characters** each get a voice of their own, set per line in `voice.name`. Give them different genders, pitches or ages, so viewers tell them apart by ear.
 5. **Leave `style` out** at first. Add a few words, such as `"warm and calm"`, only when the brief's tone needs it.
 

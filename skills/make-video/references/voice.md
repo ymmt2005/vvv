@@ -29,56 +29,22 @@ VVV keeps clips until their line changes, so this shows only after an edit.
 ### Choosing a voice
 
 Choose the voice for who is speaking: gender, age and accent belong to the voice, never to `style`.
-Two kinds of voice work:
-
-**The 30 named voices** speak every language, with an American base.
-
-| Voice | Gender, pitch | Recommended for |
-|---|---|---|
-| Charon | male, low | Technical explainers, documentaries |
-| Algieba | male, low | Corporate videos, polished explainers |
-| Iapetus | male, low | Help videos, onboarding walkthroughs |
-| Schedar | male, low | Neutral scripts, documentation readouts |
-| Orus | male, low | Project reports, safety readouts |
-| Alnilam | male, low | Authoritative instructions, announcements |
-| Sadachbia | male, low | Daily digests, podcasts |
-| Puck | male, low | Podcasts, entertainment reviews, ads |
-| Fenrir | male, low | Sports clips, energetic intros |
-| Achird | male, low | Casual walkthroughs, vlogs |
-| Umbriel | male, low | Reviews, casual explainers |
-| Zubenelgenubi | male, low | Startup updates, casual pitches |
-| Algenib | male, low | Dramatic narration, intense stories |
-| Enceladus | male, low | Storytelling, intimate narration |
-| Rasalgethi | male, medium | History lectures, audiobooks |
-| Sadaltager | male, medium | Scientific explanations, deep dives |
-| Kore | female, medium | News reports, official messages |
-| Gacrux | female, medium | Official announcements, serious presentations |
-| Erinome | female, medium | Training walkthroughs, instructions |
-| Despina | female, medium | Marketing ads, professional e-learning |
-| Sulafat | female, medium | Onboarding screens, warm welcomes |
-| Aoede | female, medium | Lifestyle or travel vlogs |
-| Callirrhoe | female, medium | Friendly guides, casual vlogs |
-| Autonoe | female, medium | Promotions, product feature updates |
-| Vindemiatrix | female, medium | Kids content, meditation videos |
-| Leda | female, high | Pop culture updates, gaming content |
-| Laomedeia | female, high | Sales pitches, social media marketing |
-| Zephyr | female, high | Showreels, product announcements |
-| Achernar | female, high | Quiet or personal storytelling |
-| Pulcherrima | neutral, medium | Sales calls, direct prompts |
-
-**The Extended Voice Library** has over 2,000 voices, each native to one language and accent, such as 115 Japanese voices in Tokyo, Osaka and Fukuoka Japanese.
-For narration that is all in one language other than English, a native voice usually sounds more natural than a named one.
-`vvv voices` lists them, one per line: id, gender, pitch, accent and a description.
+`vvv voices` lists the voices Google offers, one per line: id, gender, pitch, accent and a description of the voice and what it suits.
 
 ```sh
 node bin/vvv.js voices my-movie --lang ja --gender female
-node bin/vvv.js voices my-movie --lang ja --search narrator
+node bin/vvv.js voices my-movie --lang en-GB --search narrator
+node bin/vvv.js voices my-movie --multilingual
 ```
 
-Put the id in `voice`, such as `"ja-jp-storyteller-5"`.
-`--search` matches parts of ids too, so `--search kore` also lists Korean voices.
-You cannot hear the voices: suggest two or three to the user with their descriptions, and let them choose by ear.
-A voice the project designed in the Google Cloud console (Preview), with an id that starts with `voice_`, works the same way.
+- `--lang` takes a language, such as `ja`, or a language and region, such as `en-GB` or `es-419`. It lists the voices native to it, which sound the most natural in it.
+- `--multilingual` lists the voices that speak every language, such as Charon or Kore, for one narrator across several languages.
+- `--gender` is `female`, `male` or `neutral`.
+- `--search` keeps the voices whose id or description holds every word given, such as `narrator`, `teacher` or `calm`.
+
+The list is cached for a day, so run it as often as you like; `--refresh` fetches it again.
+Put the id in `voice` or a line's `voice.name`, such as `"ja-jp-storyteller-5"` or `"Charon"`.
+A voice the project designed in the Google Cloud console (Preview), with an id that starts with `voice_`, is listed and works the same way.
 
 ### Style
 

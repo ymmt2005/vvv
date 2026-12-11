@@ -118,7 +118,7 @@ Then ask for a video, or run `/vvv:make-video`.
 
 VVV speaks with Google's Gemini TTS on Vertex AI, billed to a GCP project.
 It needs the gcloud CLI, logged in with `gcloud auth application-default login`, and the Vertex AI API enabled in the project.
-It has over 2,000 voices, native ones in each language; `node bin/vvv.js voices <dir> --lang ja` lists them.
+It has thousands of voices, native ones in each language; `node bin/vvv.js voices <dir> --lang ja` lists them.
 A line can carry a spoken style, such as "cheerful and friendly", and inline tags such as `<short pause>` or `<laugh>`.
 A per-language pronunciation dictionary in `script.json` fixes names that it misreads.
 See [voice.md](skills/make-video/references/voice.md).

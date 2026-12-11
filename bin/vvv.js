@@ -20,9 +20,11 @@ commands:
             --force             regenerate every clip, not only the changed lines
   voices  [<movie-dir>]       list the voices, one per line: id, gender, pitch, accent and what each
                               is for; billed to --project, script.json's project or gcloud's project
-            --lang ja           voices native to a language (the 30 named voices speak every language)
+            --lang ja           voices native to a language, or to a region of it, such as en-GB
+            --multilingual      only the voices that speak every language, such as Charon
             --gender female     female, male or neutral
-            --search WORDS      words in a voice's name or description, such as "narrator"
+            --search WORDS      words that all appear in a voice's id or description, such as "narrator"
+            --refresh           fetch the list again; it is cached for a day
             --project ID        the GCP project to bill
   info    <movie-dir>         print the timeline (times from the movie's start) and warnings, as JSON
   check   <movie-dir>         validate, then draw every frame without encoding; report errors and warnings
@@ -79,7 +81,7 @@ async function main() {
     options: {
       at: { type: 'string' }, count: { type: 'string' }, full: { type: 'boolean' },
       output: { type: 'string', short: 'o' }, bitrate: { type: 'string' }, port: { type: 'string' },
-      force: { type: 'boolean' }, lang: { type: 'string' }, gender: { type: 'string' }, search: { type: 'string' },
+      force: { type: 'boolean' }, lang: { type: 'string' }, multilingual: { type: 'boolean' }, refresh: { type: 'boolean' }, gender: { type: 'string' }, search: { type: 'string' },
       project: { type: 'string' }, help: { type: 'boolean', short: 'h' },
     },
   });
@@ -101,10 +103,10 @@ async function main() {
       const { readFile } = await import('node:fs/promises');
       project = JSON.parse(await readFile(join(resolve(dirArg), 'script.json'), 'utf8')).voice?.google?.project;
     }
-    const { listVoices } = await import('../lib/voice.js');
-    const voices = (await listVoices(project, { search: values.search }))
-      .filter((v) => !values.lang || v.language_code?.toLowerCase().startsWith(`${values.lang.toLowerCase()}-`))
-      .filter((v) => !values.gender || v.gender === values.gender);
+    const { listVoices, filterVoices } = await import('../lib/voice.js');
+    const voices = filterVoices(await listVoices(project, { refresh: values.refresh }), {
+      lang: values.lang, gender: values.gender, multilingual: values.multilingual, search: values.search,
+    });
     // The list is long and often piped into head or grep, which may close the pipe early.
     process.stdout.on('error', (e) => { if (/** @type {any} */ (e).code === 'EPIPE') process.exit(0); else throw e; });
     for (const v of voices) {

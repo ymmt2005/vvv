@@ -29,3 +29,24 @@ test('wavDuration reads the data chunk, skipping other chunks and their pad byte
   assert.equal(wavDuration(wav(24000, 2, 12000, true)), 0.5);
   assert.throws(() => wavDuration(new Uint8Array(44)), /not a PCM WAV/);
 });
+
+test('filterVoices matches a language or a region, gender, multilingual voices and every search word', async () => {
+  const { filterVoices, isMultilingual } = await import('../../lib/voice.js');
+  const P = 'VOICE_TYPE_PREBUILT';
+  const voices = [
+    { id: 'charon', type: P, language_code: 'en-US', gender: 'male', description: 'Informative and steady voice. Recommended for technical explainers.' },
+    { id: 'en-gb-storyteller-1', type: P, language_code: 'en-GB', gender: 'male', accent: 'Bristol English', description: '27-year-old Nature Documentary Narrator from Bristol.' },
+    { id: 'ja-jp-storyteller-5', type: P, language_code: 'ja-JP', gender: 'male', description: '24-year-old Nature Documentary Narrator from Tokyo.' },
+    { id: 'ja-jp-csagent-8', type: P, language_code: 'ja-JP', gender: 'female', description: '23-year-old Sales Associate from Tokyo.' },
+    { id: 'voice_abc', type: 'VOICE_TYPE_PROMPTED', language_code: 'en-US', gender: 'female', description: 'A warm astronomer.' },
+  ];
+  const ids = (f) => filterVoices(voices, f).map((v) => v.id);
+  assert.deepEqual(ids({ lang: 'ja' }), ['ja-jp-storyteller-5', 'ja-jp-csagent-8']);
+  assert.deepEqual(ids({ lang: 'en-gb' }), ['en-gb-storyteller-1']);
+  assert.deepEqual(ids({ lang: 'en', gender: 'female' }), ['voice_abc']);
+  assert.deepEqual(ids({ multilingual: true }), ['charon']);
+  assert.deepEqual(ids({ search: 'narrator TOKYO' }), ['ja-jp-storyteller-5']);
+  assert.deepEqual(ids({ search: 'bristol' }), ['en-gb-storyteller-1']);
+  assert.deepEqual(ids({}), voices.map((v) => v.id));
+  assert.equal(isMultilingual({ id: 'voice_abc', type: 'VOICE_TYPE_PROMPTED' }), false);
+});
