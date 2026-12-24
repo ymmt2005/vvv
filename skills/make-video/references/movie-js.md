@@ -2,7 +2,7 @@
 
 `movie.js` is an ES module that default-exports `defineMovie({...})`.
 It imports VVV's helpers from `'vvv'`, and three.js from `'three'` when a scene needs it.
-The examples `examples/wonderful-day/movie.js` (a cartoon) and the scenes below show the patterns in use.
+The example `examples/three-files/movie.js` (characters with lip-sync, 3D, and drawings from the timeline and the score) and the scenes below show the patterns in use.
 
 ```js
 import { defineMovie, text, seg, outCubic, tween } from 'vvv';

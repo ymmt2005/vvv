@@ -88,7 +88,7 @@ test('sections are checked like the rest of the score, with paths that name the 
 });
 
 test('the example movie is valid', async () => {
-  const r = await validateFiles(join(ROOT, 'examples', 'wonderful-day'));
+  const r = await validateFiles(join(ROOT, 'examples', 'three-files'));
   assert.deepEqual(r.errors, []);
 });
 

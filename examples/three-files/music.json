@@ -1,0 +1,130 @@
+{
+  "gain": 0.72,
+  "duck": 0.32,
+  "fadeOut": 2.5,
+  "tracks": [
+    { "inst": "swell", "gain": 0.8, "unit": "seconds", "at": "title - 1.2", "notes": [[0, 1.2, "C4", 0.9]] },
+    { "inst": "boing", "gain": 0.5, "unit": "seconds", "at": "stop", "notes": [[1.0, 0.4, "C4", 0.8]] },
+    { "inst": "swell", "gain": 0.9, "unit": "seconds", "at": "back", "notes": [[0.2, 1.5, "C4", 1]] },
+    { "inst": "swell", "gain": 0.7, "unit": "seconds", "at": "music - 1.4", "notes": [[0, 1.4, "C4", 0.8]] },
+    { "inst": "bark", "name": "barks", "gain": 1.1, "reverb": 0.1, "unit": "seconds", "at": "bark", "notes": [[0.45, 0.25, "F#4", 1], [0.8, 0.25, "F#4", 1], [1.5, 0.3, "G4", 1]] },
+    { "inst": "boing", "gain": 0.6, "unit": "seconds", "at": "bark", "notes": [[0.15, 0.4, "C5", 0.8]] },
+    { "inst": "swell", "gain": 0.8, "unit": "seconds", "at": "finale - 1.2", "notes": [[0, 1.2, "C4", 0.9]] }
+  ],
+  "sections": [
+    { "from": 0, "bpm": 126, "tracks": [
+      { "inst": "pluck", "gain": 0.75, "pan": -0.2, "reverb": 0.25, "delay": 0.25, "roots": ["C", "C", "F", "C", "A", "A", "F", "C", "D", "D", "G", "D", "B", "B", "G", "D", "E", "E", "G", "E", "B", "G", "E", "D", "C", "C", "E", "C", "A", "G", "E", "C", "C", "C", "F", "C", "A", "A", "F", "A", "B", "B", "G", "D", "G", "A", "B", "G", "G", "E", "C", "E", "G", "G", "E", "C", "E", "G", "C", "E", "D", "E", "F", "G"], "beats": 0.5, "octave": 5, "length": 0.4, "vel": 0.7 },
+      { "inst": "hat", "gain": 0.9, "drums": "..x...x...x...x." },
+      { "inst": "kick", "gain": 0.9, "from": "recorded", "until": "title - 0.4", "drums": "x...x...x...x..." },
+      { "inst": "bass", "gain": 0.75, "from": "cut", "until": "title - 0.4", "roots": ["F", "G", "Em7", "Am7", "F", "G", "C", "C/E"], "step": 1, "shift": 0.5, "length": 0.42, "octave": 2 },
+      { "inst": "snare", "gain": 0.45, "from": "written", "drums": "ooooooooxxxxxxxx" },
+      { "inst": "kick", "name": "strike-filmed", "gain": 1, "unit": "seconds", "at": "filmed", "notes": [[1.62, 0.3, "C4", 1]] },
+      { "inst": "kick", "name": "strike-recorded", "gain": 1, "unit": "seconds", "at": "recorded", "notes": [[1.62, 0.3, "C4", 1]] },
+      { "inst": "kick", "name": "strike-cut", "gain": 1, "unit": "seconds", "at": "cut", "notes": [[0.42, 0.3, "C4", 1]] }
+    ] },
+    { "from": "title", "name": "house", "bpm": 126, "tracks": [
+      { "inst": "kick", "gain": 0.9, "drums": "x...x...x...x..." },
+      { "inst": "snare", "gain": 0.6, "reverb": 0.12, "drums": "....x.......x..o" },
+      { "inst": "hat", "gain": 0.65, "pan": 0.15, "drums": "o.xoo.xoo.xoo.xo" },
+      { "inst": "bass", "gain": 0.9, "roots": ["F", "G", "Em7", "Am7", "F", "G", "C", "C/E"], "step": 1, "shift": 0.5, "length": 0.42, "octave": 2 },
+      { "inst": "keys", "gain": 0.42, "pan": 0.2, "reverb": 0.2, "progression": ["F", "G", "Em7", "Am7", "F", "G", "C", "C/E"], "style": "pulse", "step": 1, "shift": 0.5, "length": 0.3, "octave": 4 },
+      { "inst": "pluck", "gain": 0.5, "pan": -0.2, "reverb": 0.2, "delay": 0.2, "roots": ["C", "C", "F", "C", "A", "A", "F", "C", "D", "D", "G", "D", "B", "B", "G", "D", "E", "E", "G", "E", "B", "G", "E", "D", "C", "C", "E", "C", "A", "G", "E", "C", "C", "C", "F", "C", "A", "A", "F", "A", "B", "B", "G", "D", "G", "A", "B", "G", "G", "E", "C", "E", "G", "G", "E", "C", "E", "G", "C", "E", "D", "E", "F", "G"], "beats": 0.5, "octave": 5, "length": 0.4 },
+      { "inst": "lead", "gain": 0.45, "reverb": 0.3, "roots": ["C", "A", "B", "G", "G", "E", "A", "G", "A", "A", "B", "D", "E", "G", "C", "G"], "beats": 2, "octave": 5, "length": 1.7, "vel": 0.7 },
+      { "inst": "bell", "gain": 0.5, "reverb": 0.4, "unit": "seconds", "at": "v1", "notes": [[0, 1.5, "F5", 0.8]] },
+      { "inst": "bell", "gain": 0.5, "reverb": 0.4, "unit": "seconds", "at": "v2", "notes": [[0, 1.5, "A5", 0.8]] },
+      { "inst": "bell", "gain": 0.5, "reverb": 0.4, "unit": "seconds", "at": "v3", "notes": [[0, 1.5, "C6", 0.8]] }
+    ] },
+    { "from": "timeline", "name": "funk", "bpm": 114, "tracks": [
+      { "inst": "kick", "gain": 0.9, "drums": "x..x..x...x.x..." },
+      { "inst": "snare", "gain": 0.65, "reverb": 0.1, "drums": "....x..o.o..x..o" },
+      { "inst": "hat", "gain": 0.6, "pan": 0.2, "drums": "xoxoxoxxxoxoxoxx" },
+      { "inst": "bass", "gain": 0.95, "roots": ["A/A", "A", "A/A", "A/G", "A", "A/A", "A/C", "A/E", "D/D", "D", "D/D", "D/C", "D", "D/D", "D/F", "D/G"], "beats": 0.5, "octave": 3, "length": 0.32 },
+      { "inst": "keys", "gain": 0.55, "pan": 0.2, "reverb": 0.12, "progression": ["Am7", "D9"], "style": "pulse", "step": 1.5, "shift": 0.5, "length": 0.22, "octave": 4 },
+      { "inst": "pluck", "gain": 0.4, "pan": -0.25, "delay": 0.2, "roots": ["A", "A", "C", "A", "E", "E", "D", "C", "D", "D", "F", "D", "A", "A", "G", "F"], "beats": 0.5, "octave": 5, "length": 0.25 },
+      { "inst": "bell", "gain": 0.4, "reverb": 0.4, "unit": "seconds", "at": "here", "notes": [[0, 1.5, ["C6", "E6"], 0.8]] }
+    ] },
+    { "from": "time", "until": "stop + 1", "name": "polka", "bpm": 138, "tracks": [
+      { "inst": "kick", "gain": 0.8, "drums": "x.......x.......", "step": 0.125 },
+      { "inst": "snare", "gain": 0.45, "drums": "....x.......x.xx", "step": 0.125 },
+      { "inst": "bass", "gain": 1, "roots": ["C", "G/G", "C", "G/G", "F", "C", "F", "C", "G/G", "D", "G/G", "D", "C", "G/G", "C", "E"], "beats": 1, "octave": 2, "length": 0.4 },
+      { "inst": "keys", "gain": 0.5, "pan": 0.2, "reverb": 0.1, "progression": ["C", "C", "F", "F", "G7", "G7", "C", "C"], "beats": 2, "style": "pulse", "step": 1, "shift": 0.5, "length": 0.2, "octave": 4 },
+      { "inst": "pluck", "gain": 0.6, "pan": -0.2, "reverb": 0.15, "roots": ["E", "G", "E", "C", "E", "G", "E", "C", "F", "A", "F", "C", "F", "A", "G", "F", "D", "F", "D", "B", "F", "E", "D", "G", "E", "C", "D", "E", "C", "E", "G", "G"], "beats": 0.5, "octave": 5, "length": 0.3 }
+    ] },
+    { "from": "once", "name": "polka", "bpm": 138, "tracks": [
+      { "inst": "kick", "gain": 0.8, "drums": "x.......x.......", "step": 0.125 },
+      { "inst": "snare", "gain": 0.45, "drums": "....x.......x.xx", "step": 0.125 },
+      { "inst": "bass", "gain": 1, "roots": ["C", "G/G", "C", "G/G", "F", "C", "F", "C", "G/G", "D", "G/G", "D", "C", "G/G", "C", "E"], "beats": 1, "octave": 2, "length": 0.4 },
+      { "inst": "keys", "gain": 0.5, "pan": 0.2, "reverb": 0.1, "progression": ["C", "C", "F", "F", "G7", "G7", "C", "C"], "beats": 2, "style": "pulse", "step": 1, "shift": 0.5, "length": 0.2, "octave": 4 },
+      { "inst": "pluck", "gain": 0.6, "pan": -0.2, "reverb": 0.15, "roots": ["E", "G", "E", "C", "E", "G", "E", "C", "F", "A", "F", "C", "F", "A", "G", "F", "D", "F", "D", "B", "F", "E", "D", "G", "E", "C", "D", "E", "C", "E", "G", "G"], "beats": 0.5, "octave": 5, "length": 0.3 }
+    ] },
+    { "from": "depth", "name": "synthwave", "bpm": 112, "tracks": [
+      { "inst": "kick", "name": "pulse", "gain": 0.85, "drums": "x...x...x...x..." },
+      { "inst": "snare", "gain": 0.7, "reverb": 0.45, "drums": "....x.......x..." },
+      { "inst": "bass", "gain": 0.85, "roots": ["A", "F", "C", "G"], "step": 0.25, "octave": 2, "length": 0.2 },
+      { "inst": "lead", "gain": 0.34, "pan": -0.25, "reverb": 0.2, "delay": 0.35, "progression": ["Am", "F", "C", "G"], "style": "arp", "step": 0.25, "octave": 4, "vel": 0.8, "length": 0.2 },
+      { "inst": "pad", "gain": 0.7, "reverb": 0.4, "progression": ["Am", "F", "C", "G"] },
+      { "inst": "bell", "gain": 0.35, "reverb": 0.5, "roots": ["E", "C", "G", "D"], "octave": 5 }
+    ] },
+    { "from": "music", "until": "bark", "name": "house", "bpm": 126, "tracks": [
+      { "inst": "pluck", "name": "melody", "gain": 0.85, "pan": -0.15, "reverb": 0.25, "delay": 0.25, "roots": ["C", "C", "F", "C", "A", "A", "F", "C", "D", "D", "G", "D", "B", "B", "G", "D", "E", "E", "G", "E", "B", "G", "E", "D", "C", "C", "E", "C", "A", "G", "E", "C", "C", "C", "F", "C", "A", "A", "F", "A", "B", "B", "G", "D", "G", "A", "B", "G", "G", "E", "C", "E", "G", "G", "E", "C", "E", "G", "C", "E", "D", "E", "F", "G"], "beats": 0.5, "octave": 5, "length": 0.4 },
+      { "inst": "keys", "name": "chords", "gain": 0.6, "pan": 0.2, "reverb": 0.2, "from": "chords", "progression": ["F", "G", "Em7", "Am7", "F", "G", "C", "C/E"], "style": "pulse", "step": 1, "shift": 0.5, "length": 0.3, "octave": 4 },
+      { "inst": "bass", "name": "bass", "gain": 1, "from": "bass", "roots": ["F", "G", "Em7", "Am7", "F", "G", "C", "C/E"], "step": 1, "shift": 0.5, "length": 0.42, "octave": 2 },
+      { "inst": "kick", "name": "kick", "gain": 0.95, "from": "drums", "drums": "x...x...x...x..." },
+      { "inst": "snare", "name": "snare", "gain": 0.7, "reverb": 0.12, "from": "drums", "drums": "....x.......x..o" },
+      { "inst": "hat", "name": "hat", "gain": 0.7, "pan": 0.15, "from": "drums", "drums": "o.xoo.xoo.xoo.xo" }
+    ] },
+    { "from": "voices", "name": "bossa nova", "bpm": 134, "tracks": [
+      { "inst": "kick", "gain": 0.7, "drums": "x..xx..xx..xx..x" },
+      { "inst": "snare", "gain": 0.42, "pan": -0.2, "reverb": 0.1, "drums": "x..x..x...x..x.." },
+      { "inst": "hat", "gain": 0.55, "pan": 0.25, "drums": "xoxoxoxoxoxoxoxo" },
+      { "inst": "bass", "gain": 0.95, "roots": ["D", "G", "C", "A"], "step": 2, "octave": 2, "length": 1.3 },
+      { "inst": "bass", "gain": 0.8, "roots": ["A", "D", "G", "E"], "step": 2, "shift": 1.5, "octave": 2, "length": 0.45 },
+      { "inst": "keys", "gain": 0.55, "pan": 0.15, "reverb": 0.2, "progression": ["Dm9", "G9", "Cmaj9", "Am7"], "style": "pulse", "step": 1.5, "length": 0.4, "octave": 3 },
+      { "inst": "pluck", "gain": 0.5, "pan": -0.2, "reverb": 0.25, "delay": 0.15, "roots": ["F", "A", "C", "A", "G", "F", "E", "D", "D", "F", "B", "G", "F", "E", "D", "E", "E", "G", "B", "G", "E", "D", "C", "E", "C", "E", "A", "G", "E", "D", "C", "D"], "beats": 0.5, "octave": 5, "length": 0.45 }
+    ] },
+    { "from": "yours", "name": "house", "bpm": 126, "tracks": [
+      { "inst": "kick", "gain": 0.9, "drums": "x...x...x...x..." },
+      { "inst": "snare", "gain": 0.6, "reverb": 0.12, "drums": "....x.......x..o" },
+      { "inst": "hat", "gain": 0.65, "pan": 0.15, "drums": "o.xoo.xoo.xoo.xo" },
+      { "inst": "bass", "gain": 0.9, "roots": ["F", "G", "Em7", "Am7", "F", "G", "C", "C/E"], "step": 1, "shift": 0.5, "length": 0.42, "octave": 2 },
+      { "inst": "keys", "gain": 0.42, "pan": 0.2, "reverb": 0.2, "progression": ["F", "G", "Em7", "Am7", "F", "G", "C", "C/E"], "style": "pulse", "step": 1, "shift": 0.5, "length": 0.3, "octave": 4 },
+      { "inst": "pluck", "gain": 0.5, "pan": -0.2, "reverb": 0.2, "delay": 0.2, "roots": ["C", "C", "F", "C", "A", "A", "F", "C", "D", "D", "G", "D", "B", "B", "G", "D", "E", "E", "G", "E", "B", "G", "E", "D", "C", "C", "E", "C", "A", "G", "E", "C", "C", "C", "F", "C", "A", "A", "F", "A", "B", "B", "G", "D", "G", "A", "B", "G", "G", "E", "C", "E", "G", "G", "E", "C", "E", "G", "C", "E", "D", "E", "F", "G"], "beats": 0.5, "octave": 5, "length": 0.4 }
+    ] },
+    { "from": "demo", "name": "funk", "bpm": 114, "tracks": [
+      { "inst": "kick", "gain": 0.9, "drums": "x..x..x...x.x..." },
+      { "inst": "snare", "gain": 0.65, "reverb": 0.1, "drums": "....x..o.o..x..o" },
+      { "inst": "hat", "gain": 0.6, "pan": 0.2, "drums": "xoxoxoxxxoxoxoxx" },
+      { "inst": "bass", "gain": 0.95, "roots": ["A/A", "A", "A/A", "A/G", "A", "A/A", "A/C", "A/E", "D/D", "D", "D/D", "D/C", "D", "D/D", "D/F", "D/G"], "beats": 0.5, "octave": 3, "length": 0.32 },
+      { "inst": "keys", "gain": 0.55, "pan": 0.2, "reverb": 0.12, "progression": ["Am7", "D9"], "style": "pulse", "step": 1.5, "shift": 0.5, "length": 0.22, "octave": 4 },
+      { "inst": "pluck", "gain": 0.4, "pan": -0.25, "delay": 0.2, "roots": ["A", "A", "C", "A", "E", "E", "D", "C", "D", "D", "F", "D", "A", "A", "G", "F"], "beats": 0.5, "octave": 5, "length": 0.25 }
+    ] },
+    { "from": "cartoon", "name": "polka", "bpm": 138, "tracks": [
+      { "inst": "kick", "gain": 0.8, "drums": "x.......x.......", "step": 0.125 },
+      { "inst": "snare", "gain": 0.45, "drums": "....x.......x.xx", "step": 0.125 },
+      { "inst": "bass", "gain": 1, "roots": ["C", "G/G", "C", "G/G", "F", "C", "F", "C", "G/G", "D", "G/G", "D", "C", "G/G", "C", "E"], "beats": 1, "octave": 2, "length": 0.4 },
+      { "inst": "keys", "gain": 0.5, "pan": 0.2, "reverb": 0.1, "progression": ["C", "C", "F", "F", "G7", "G7", "C", "C"], "beats": 2, "style": "pulse", "step": 1, "shift": 0.5, "length": 0.2, "octave": 4 },
+      { "inst": "pluck", "gain": 0.6, "pan": -0.2, "reverb": 0.15, "roots": ["E", "G", "E", "C", "E", "G", "E", "C", "F", "A", "F", "C", "F", "A", "G", "F", "D", "F", "D", "B", "F", "E", "D", "G", "E", "C", "D", "E", "C", "E", "G", "G"], "beats": 0.5, "octave": 5, "length": 0.3 }
+    ] },
+    { "from": "claude", "name": "chiptune", "bpm": 144, "tracks": [
+      { "inst": "kick", "gain": 0.8, "drums": "x...x...x...x..." },
+      { "inst": "snare", "gain": 0.5, "drums": "....x.......x.x." },
+      { "inst": "hat", "gain": 0.5, "drums": "..x...x...x...x." },
+      { "inst": "lead", "gain": 0.55, "pan": 0.2, "progression": ["C", "G/B", "Am", "F"], "style": "arp", "step": 0.25, "octave": 5, "length": 0.12 },
+      { "inst": "lead", "gain": 0.6, "pan": -0.2, "delay": 0.15, "roots": ["G", "G", "E", "G", "C", "C", "B", "A", "G", "G", "D", "G", "B", "B", "A", "G", "E", "E", "C", "E", "A", "A", "G", "F", "F", "A", "C", "A", "G", "F", "E", "D"], "beats": 0.5, "octave": 5, "length": 0.3 },
+      { "inst": "bass", "gain": 0.85, "roots": ["C", "B", "A", "F"], "step": 0.5, "octave": 2, "length": 0.25 },
+      { "inst": "hat", "name": "typing", "gain": 0.5, "pan": -0.3, "from": "ask", "until": "ask + 2.4", "drums": "x.xx.xxx.xx.xxx.", "step": 0.125 },
+      { "inst": "bell", "gain": 0.4, "reverb": 0.4, "unit": "seconds", "at": "proof", "notes": [[0, 2, ["G5", "E6"], 0.7]] }
+    ] },
+    { "from": "finale", "name": "house", "bpm": 128, "tracks": [
+      { "inst": "kick", "gain": 0.9, "drums": "x...x...x...x..." },
+      { "inst": "snare", "gain": 0.6, "reverb": 0.12, "drums": "....x.......x..o" },
+      { "inst": "hat", "gain": 0.65, "pan": 0.15, "drums": "o.xoo.xoo.xoo.xo" },
+      { "inst": "bass", "gain": 0.9, "roots": ["F", "G", "Em7", "Am7", "F", "G", "C", "C/E"], "step": 1, "shift": 0.5, "length": 0.42, "octave": 2 },
+      { "inst": "keys", "gain": 0.42, "pan": 0.2, "reverb": 0.2, "progression": ["F", "G", "Em7", "Am7", "F", "G", "C", "C/E"], "style": "pulse", "step": 1, "shift": 0.5, "length": 0.3, "octave": 4 },
+      { "inst": "pluck", "gain": 0.5, "pan": -0.2, "reverb": 0.2, "delay": 0.2, "roots": ["C", "C", "F", "C", "A", "A", "F", "C", "D", "D", "G", "D", "B", "B", "G", "D", "E", "E", "G", "E", "B", "G", "E", "D", "C", "C", "E", "C", "A", "G", "E", "C", "C", "C", "F", "C", "A", "A", "F", "A", "B", "B", "G", "D", "G", "A", "B", "G", "G", "E", "C", "E", "G", "G", "E", "C", "E", "G", "C", "E", "D", "E", "F", "G"], "beats": 0.5, "octave": 5, "length": 0.4 },
+      { "inst": "lead", "gain": 0.45, "reverb": 0.3, "roots": ["C", "A", "B", "G", "G", "E", "A", "G", "A", "A", "B", "D", "E", "G", "C", "G"], "beats": 2, "octave": 5, "length": 1.7, "vel": 0.7 },
+      { "inst": "bell", "gain": 0.5, "reverb": 0.5, "unit": "seconds", "at": "finale", "notes": [[0, 3, ["F5", "A5", "C6"], 0.8]] },
+      { "inst": "bell", "gain": 0.45, "reverb": 0.5, "unit": "seconds", "at": "credits", "notes": [[0, 3, ["C5", "G5", "E6"], 0.7]] }
+    ] }
+  ]
+}

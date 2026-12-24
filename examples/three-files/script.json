@@ -1,0 +1,109 @@
+{
+  "title": "This Video Is Three Files",
+  "description": "Three letters explain VVV from the inside: the video shows its own source, its own timeline and its own score, live, while they play.",
+  "lang": "en",
+  "poster": "name + 1.6",
+  "size": [1920, 1080],
+  "fps": 30,
+  "timing": {"lead": 0.5, "gap": 0.35, "tail": 0.7},
+  "credits": ["Written with Claude Code", "Made with VVV"],
+  "creditsDuration": 5,
+  "voice": {"google": {"style": "enthusiastic, upbeat and fast-paced"}, "pronounce": {"en": {"VVV": "vee vee vee"}}},
+  "scenes": [
+    {
+      "id": "open", "chapter": "Nothing was filmed", "lead": 0.6, "gap": 0, "tail": 0.2,
+      "lines": [
+        { "id": "filmed", "who": "red", "lang": "en", "text": "This video was never filmed!", "caption": false, "voice": {"name": "puck"} },
+        { "id": "recorded", "who": "yellow", "lang": "en", "text": "It was never recorded!", "caption": false, "voice": {"name": "laomedeia"} },
+        { "id": "cut", "who": "blue", "lang": "en", "text": "Never cut!", "caption": false, "voice": {"name": "fenrir"} },
+        { "id": "written", "who": "red", "lang": "en", "text": "It was written!", "caption": false, "voice": {"name": "puck"} }
+      ]
+    },
+    {
+      "id": "title", "lead": 0.2, "gap": 0, "tail": 1.2,
+      "lines": [
+        { "id": "v1", "who": "red", "lang": "en", "text": "V!", "speech": "V!", "caption": false, "voice": {"name": "puck"} },
+        { "id": "v2", "who": "yellow", "lang": "en", "text": "V!", "speech": "V!", "caption": false, "voice": {"name": "laomedeia"} },
+        { "id": "v3", "who": "blue", "lang": "en", "text": "V!", "speech": "V!", "caption": false, "voice": {"name": "fenrir"} },
+        { "id": "name", "who": "yellow", "lang": "en", "text": "We're VVV! We make narrated videos, in Chrome!", "voice": {"name": "laomedeia"} }
+      ]
+    },
+    {
+      "id": "files", "chapter": "Three files", "lead": 0.5, "gap": 0.05, "tail": 0.4,
+      "lines": [
+        { "id": "storyboard", "who": "red", "lang": "en", "text": "A movie is just three files! I'm the storyboard. I hold every word we say.", "caption": "A movie is just three files! I'm the storyboard.\nI hold every word we say.", "voice": {"name": "puck"} },
+        { "id": "score", "who": "yellow", "lang": "en", "text": "I'm the score! Every note you hear is mine.", "voice": {"name": "laomedeia"} },
+        { "id": "code", "who": "blue", "lang": "en", "text": "And I'm the code! I draw every picture. Even this one!", "voice": {"name": "fenrir"} }
+      ]
+    },
+    {
+      "id": "timeline", "chapter": "The voice sets the pace", "lead": 0.7, "gap": 0, "tail": 0.7,
+      "lines": [
+        { "id": "pace", "who": "red", "lang": "en", "text": "Nobody typed in when a scene starts! VVV measures our voices, and every scene fits the words.", "caption": "Nobody typed in when a scene starts! VVV measures\nour voices, and every scene fits the words.", "voice": {"name": "puck"} },
+        { "id": "real", "who": "yellow", "lang": "en", "text": "This is the real timeline of this video! And right now, we are", "voice": {"name": "laomedeia"} },
+        { "id": "here", "who": "blue", "lang": "en", "text": "Here!", "voice": {"name": "fenrir"} },
+        { "id": "change", "who": "red", "lang": "en", "text": "Make one line longer, and everything after it moves along!", "voice": {"name": "puck"} }
+      ]
+    },
+    {
+      "id": "time", "chapter": "Every frame is a function of time", "lead": 0.7, "gap": 0.65, "tail": 1.2,
+      "lines": [
+        { "id": "function", "who": "blue", "lang": "en", "text": "Every frame is computed from its time, and nothing else!", "voice": {"name": "fenrir"} },
+        { "id": "stop", "who": "yellow", "lang": "en", "text": "So time can stop!", "voice": {"name": "laomedeia"} },
+        { "id": "back", "who": "red", "lang": "en", "text": "It can run backwards!", "voice": {"name": "puck"} },
+        { "id": "once", "who": "blue", "lang": "en", "text": "Or happen all at once!", "voice": {"name": "fenrir"} }
+      ]
+    },
+    {
+      "id": "depth", "lead": 0.4, "gap": 0.3, "tail": 2.6,
+      "lines": [
+        { "id": "flat", "who": "blue", "lang": "en", "text": "Keep it flat!", "voice": {"name": "fenrir"} },
+        { "id": "deep", "who": "yellow", "lang": "en", "text": "Or go 3D!", "voice": {"name": "laomedeia"} }
+      ]
+    },
+    {
+      "id": "music", "chapter": "A score, not a recording", "lead": 0.4, "gap": 1.1, "tail": 0.3,
+      "lines": [
+        { "id": "synth", "who": "yellow", "lang": "en", "text": "My turn! The music is computed, too: one score, and a new style for every scene!", "caption": "My turn! The music is computed, too:\none score, and a new style for every scene!", "voice": {"name": "laomedeia"} },
+        { "id": "chords", "who": "yellow", "lang": "en", "text": "Chords!", "caption": false, "voice": {"name": "laomedeia"} },
+        { "id": "bass", "who": "yellow", "lang": "en", "text": "Bass!", "speech": "The bass!", "caption": false, "voice": {"name": "laomedeia"} },
+        { "id": "drums", "who": "yellow", "lang": "en", "text": "Drums!", "caption": false, "voice": {"name": "laomedeia"} },
+        { "id": "guest", "who": "red", "lang": "en", "text": "And, if the story needs one...", "voice": {"name": "puck"} }
+      ]
+    },
+    { "id": "bark", "duration": 2.4 },
+    {
+      "id": "voices", "chapter": "Six languages", "lead": 0.5, "gap": 0, "tail": 0.9,
+      "lines": [
+        { "id": "en", "who": "red", "lang": "en", "text": "We speak English!", "voice": {"name": "puck"} },
+        { "id": "ja", "who": "ja", "lang": "ja", "text": "日本語も話せます！", "caption": "We speak Japanese, too!", "voice": {"name": "ja-jp-csagent-8"} },
+        { "id": "zh", "who": "zh", "lang": "zh", "text": "中文也可以！", "caption": "Chinese works as well!", "voice": {"name": "zh-cn-concierge-1"} },
+        { "id": "es", "who": "es", "lang": "es", "text": "¡Y español, claro!", "caption": "And Spanish, of course!", "voice": {"name": "es-419-csagent-7"} },
+        { "id": "fr", "who": "fr", "lang": "fr", "text": "Le français aussi !", "caption": "French, too!", "voice": {"name": "fr-ca-podcaster-2"} },
+        { "id": "pt", "who": "pt", "lang": "pt", "text": "E português, com certeza!", "caption": "And Portuguese, for sure!", "voice": {"name": "pt-br-concierge-4"} }
+      ]
+    },
+    {
+      "id": "yours", "chapter": "Make your own", "lead": 0.4, "gap": 0.5, "tail": 0.8,
+      "lines": [
+        { "id": "explainer", "who": "red", "lang": "en", "text": "Make an explainer!", "voice": {"name": "puck"} },
+        { "id": "demo", "who": "yellow", "lang": "en", "text": "A product demo!", "voice": {"name": "laomedeia"} },
+        { "id": "cartoon", "who": "blue", "lang": "en", "text": "Or a cartoon!", "voice": {"name": "fenrir"} }
+      ]
+    },
+    {
+      "id": "claude", "lead": 0.4, "gap": 0.1, "tail": 0.9,
+      "lines": [
+        { "id": "ask", "who": "red", "lang": "en", "text": "And you don't even have to write the three files.", "voice": {"name": "puck"} },
+        { "id": "just", "who": "yellow", "lang": "en", "text": "Just ask Claude!", "voice": {"name": "laomedeia"} },
+        { "id": "proof", "who": "blue", "lang": "en", "text": "Claude wrote us!", "voice": {"name": "fenrir"} }
+      ]
+    },
+    {
+      "id": "finale", "lead": 0.9, "tail": 2.6,
+      "lines": [
+        { "id": "turn", "who": "red", "lang": "en", "text": "Now, it's your turn!", "voice": {"name": "puck"} }
+      ]
+    }
+  ]
+}
