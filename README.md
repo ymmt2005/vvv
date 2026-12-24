@@ -4,6 +4,9 @@ VVV makes narrated videos in Chrome.
 A movie is a storyboard (`script.json`), a score (`music.json`) and drawing code (`movie.js`).
 Headless Chrome draws every frame from its time alone, encodes it with WebCodecs, and writes an MP4.
 
+**[Watch the two-minute tour](https://github.com/user-attachments/assets/9fb6013d-4adc-4670-8498-fca595767f03)**, with sound: a video made with VVV that shows how VVV works.
+Its source is in [`examples/three-files/`](examples/three-files/).
+
 ## Setup
 
 Node.js 24 or later, and the gcloud CLI for the voice.
