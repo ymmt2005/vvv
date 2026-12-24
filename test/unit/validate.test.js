@@ -75,7 +75,10 @@ test('sections are checked like the rest of the score, with paths that name the 
   const check = async (music) => validateFiles(await movie(SCRIPT, music));
   const pad = { inst: 'pad', progression: ['C'] };
   assert.deepEqual((await check({ sections: [{ from: 'title', tracks: [pad] }] })).errors, []);
-  assert.deepEqual((await check({ bpm: 90 })).errors, ['music.json: (top level): a score needs tracks, sections or both']);
+  assert.deepEqual((await check({ bpm: 90 })).errors, ['music.json: (top level): missing field "tracks"']);
+  // The schema finds it, so it is reported next to the errors of a broken script.json too.
+  const both = (await validateFiles(await movie({ ...SCRIPT, scenes: [] }, { bpm: 90 }))).errors;
+  assert.ok(both.some((e) => e.startsWith('script.json')) && both.includes('music.json: (top level): missing field "tracks"'), both.join('\n'));
   assert.deepEqual((await check({ sections: [{ from: 'title', bmp: 90, tracks: [pad] }] })).errors,
     ['music.json: sections[0]: unknown field "bmp"; did you mean "bpm"?']);
   assert.deepEqual((await check({ sections: [{ from: 'titel', tracks: [pad] }] })).errors,

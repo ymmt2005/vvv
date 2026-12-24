@@ -5,7 +5,7 @@ VVV plays it on its own Web Audio synthesizer, mixes in the narration, and lower
 A movie without `music.json` has no music.
 [`schema/music.schema.json`](../../../schema/music.schema.json) defines the file, and `vvv validate` checks it.
 
-Patterns repeat to the end of the movie by themselves, and a time can name a scene or a line, so the score never needs to know how long the movie is.
+Patterns repeat by themselves to the end of the movie, or of their [section](#sections), and a time can name a scene or a line, so the score never needs to know how long the movie is.
 
 ```json
 {
@@ -48,7 +48,7 @@ Its notes come from exactly one of `notes`, `progression`, `roots` and `drums`.
 | `notes` | | Notes as `[at, length, pitch, velocity]`, in beats from `at`. `velocity` runs from 0 to 1 and defaults to 0.8. |
 | `unit` | `notes` | `"seconds"` measures the notes in seconds instead of beats, which suits sound effects. |
 | `at` | `notes` | When the track's notes count from. Default: the start of the movie, or of the track's section. |
-| `progression` | | Chord symbols, each held for `beats`, repeated to the end of the movie. |
+| `progression` | | Chord symbols, each held for `beats`, repeated to the end of the movie, or of the track's section. |
 | `roots` | | Chord symbols, played as a bass line on their roots. A slash chord plays its bass note, so `"C"`, `"G/B"`, `"Am"` walks down. |
 | `drums` | | A pattern, one character per `step`: `x` a hit, `o` a soft hit, `.` a rest. `"x...x...x...x..."` is a kick on every beat. |
 | `beats` | `progression`, `roots` | Beats per chord, at least 0.25. Default 4. |
@@ -95,8 +95,9 @@ A section has a tempo of its own, and its first beat falls exactly on its start.
 | `tracks` | required | The section's tracks, with the same fields as any track. |
 
 - Sections go in order, and do not overlap.
-- A section plays only its own part of the movie. A note held past the section's end stops there, and a note that starts outside the section does not play.
-- In a section, `at` defaults to the section's start, and `from` and `until` of a track snap to the section's beats.
+- A section plays only its own part of the movie. A note that starts outside the section does not play.
+- What still sounds at a section's end fades out quickly there. Only the reverb and the echo ring on.
+- A beat that falls on a section's end, or up to 10 ms before it, belongs to the next section, so a scene length rounded to 0.01 s does not play a beat twice.
 - The tracks at the top level play on through every section, at the score's `bpm`. Put sounds there that cross from one section into the next, such as a `swell` that leads into a scene.
 
 ## Times
@@ -155,6 +156,7 @@ Each of the `sections` has `name`, `bpm`, `start` and `end`, in seconds from the
 
 For motion on the beat, use `s.beat`: the beats since the current section started, or since the movie started where no section plays.
 It follows the tempo of the section, and it is `null` without `music.json`.
+It starts again at 0 with each section, also in a scene that is still fading out, so take motion that builds up, such as a rotation, from `s.t` instead.
 
 ```js
 const pulse = 1 - (s.beat % 1); // 1 on each beat, falling to 0

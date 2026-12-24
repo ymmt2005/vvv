@@ -8,8 +8,8 @@ import { beatsToSeconds, freq } from './music.js';
 
 export const SAMPLE_RATE = 48000;
 
-/** Seconds; long enough for the echo at 20 bpm, the slowest tempo the schema allows. */
-const MAX_DELAY = 2.5;
+/** Seconds in which a section's tracks fade out after its end, so that a long release does not sound over the next section. */
+const SECTION_FADE = 0.15;
 
 /**
  * Render the whole soundtrack (narration clips, music and effects, mixed and limited) at 48 kHz stereo.
@@ -58,8 +58,9 @@ export async function renderSoundtrack({ timeline, music, voiceBase }) {
     const delayFor = (bpm) => {
       let delay = delays.get(bpm);
       if (!delay) {
-        delay = ctx.createDelay(MAX_DELAY);
-        delay.delayTime.value = beatsToSeconds(0.75, bpm);
+        const seconds = beatsToSeconds(0.75, bpm);
+        delay = ctx.createDelay(seconds + 1); // the longest delay it can hold, with room to spare
+        delay.delayTime.value = seconds;
         const fb = ctx.createGain();
         fb.gain.value = 0.32;
         const dlp = ctx.createBiquadFilter();
@@ -77,6 +78,11 @@ export async function renderSoundtrack({ timeline, music, voiceBase }) {
       const inst = instruments[tr.inst];
       const g = ctx.createGain();
       g.gain.value = tr.gain;
+      if (tr.end !== null) {
+        // Before the sends, so that the reverb and the echo ring out.
+        g.gain.setValueAtTime(tr.gain, tr.end);
+        g.gain.linearRampToValueAtTime(0, tr.end + SECTION_FADE);
+      }
       const pan = ctx.createStereoPanner();
       pan.pan.value = tr.pan;
       g.connect(pan).connect(musicBus);

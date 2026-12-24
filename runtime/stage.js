@@ -133,7 +133,7 @@ export class Stage {
     /** @type {DrawInfo} */
     const info = {
       t, d: scene.duration, p: clamp(t / scene.duration), T, w, h, scene, lines, timeline: this.timeline, music: this.music,
-      beat: this.music ? beatAt(this.music, T) : null,
+      beat: this.music ? beatAt(this.music, T, this.timeline.duration) : null,
       line: (key) => {
         const l = typeof key === 'number' ? lines[key] : byId.get(key);
         if (!l) throw new Error(`scene "${scene.id}" has no line "${key}"`);

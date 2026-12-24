@@ -40,7 +40,7 @@ test('notes before the movie are dropped with a warning, whether at or a negativ
   assert.ok(silent.warnings.includes('tracks[0]: plays no notes within the movie'));
 });
 
-/** The error or the expanded score of a music.json with these sections, over TL. */
+/** A music.json with these sections, expanded over TL. */
 const inSections = (sections, rest = {}) => expandMusic({ bpm: 120, ...rest, sections }, TL);
 
 test('a section starts its patterns on its own first beat, at its own tempo, and ends at the next section', () => {
@@ -72,14 +72,44 @@ test('notes in a section count from its start by default, and do not play outsid
   assert.deepEqual(m.warnings, ['sections[0].tracks[1]: 1 note(s) start outside the section, 3.10–10.00 s, and do not play']);
 });
 
-test('a beat that falls on the end of a section belongs to the next one', () => {
-  // 0.1 + 0.2 comes out just above 0.3, and other tempos come out just below: neither may play a beat twice.
-  for (const bpm of [60, 90, 97, 128, 133]) {
-    for (const beats of [3, 4, 7]) {
-      const m = inSections([{ from: 0.1, until: 0.1 + (beats * 60) / bpm, bpm, tracks: [{ inst: 'kick', drums: 'x', step: 1 }] }]);
-      assert.equal(m.tracks[0].notes.length, beats, `${beats} beats at ${bpm} bpm`);
-    }
+/** A timeline with scenes a, b, c and so on, of these lengths in seconds. */
+const scenes = (...durations) => buildTimeline({ scenes: durations.map((duration, i) => ({ id: 'abcdef'[i], duration })) }, null);
+
+test('a beat that falls on the end of a section belongs to the next one, also when the scene length is rounded', () => {
+  const kick = { inst: 'kick', drums: 'x', step: 1 };
+  const kicks = (bpm, duration) => expandMusic({ bpm, sections: [{ from: 'a', tracks: [kick] }, { from: 'b', tracks: [kick] }] }, scenes(duration, 4)).tracks[0].notes.length;
+  assert.equal(kicks(120, 8), 16);
+  assert.equal(kicks(124, 7.742), 16); // 16 beats last 7.7419 s
+  assert.equal(kicks(140, 6.86), 16); // 6.857 s
+  assert.equal(kicks(124, 7.8), 17); // the 17th beat is 58 ms before the end, so it is meant to play
+});
+
+test('rounding errors in the sums of scene lengths neither move, drop nor refuse anything', () => {
+  const bell = (at) => ({ inst: 'bell', unit: 'seconds', at, notes: [[0, 1, 'C5']] });
+  // Scene c starts at 0.1 + 0.1 + 0.4 = 0.6000000000000001 s, so a note at 0.6 s is on the end of the section.
+  const end = expandMusic({ sections: [{ from: 'b', until: 'd', tracks: [bell(0.6), bell(0.3)] }] }, scenes(0.1, 0.1, 0.4, 5));
+  assert.deepEqual(end.tracks.map((t) => t.notes.length), [0, 1]);
+  // Scene c starts at 3.3000000000000003 s.
+  const m = expandMusic({ sections: [{ from: 'a', until: 'c', tracks: [bell(0)] }, { from: 3.3, tracks: [bell('c')] }] }, scenes(1.1, 2.2, 4));
+  assert.deepEqual(m.sections.map((s) => [s.start, s.end]), [[0, 3.3], [3.3, 1.1 + 2.2 + 4]]);
+  // "c - 0.8" is -1.1e-16 s, in a section and in the movie's own tracks.
+  for (const spec of [{ tracks: [bell('c - 0.8')] }, { sections: [{ from: 0, tracks: [bell('c - 0.8')] }] }]) {
+    const early = expandMusic(spec, scenes(0.1, 0.7, 4));
+    assert.deepEqual([early.tracks[0].notes[0].time, early.warnings], [0, []]);
   }
+});
+
+test('a pattern with a negative shift still fills its section to the end', () => {
+  const tracks = [{ inst: 'kick', drums: 'x...', shift: -0.25 }, { inst: 'pad', progression: ['C', 'F'], shift: -4 }];
+  const m = inSections([{ from: 1, until: 5, tracks }]);
+  assert.deepEqual(m.tracks[0].notes.map((n) => n.time), [1.375, 1.875, 2.375, 2.875, 3.375, 3.875, 4.375, 4.875]);
+  assert.deepEqual(m.tracks[1].notes.map((n) => [n.time, n.pitch[0]]), [[1, 53], [3, 48]]);
+});
+
+test('until past the end of the movie is the end of the movie, and a held note of any track ends with its section', () => {
+  const m = inSections([{ from: 'b', until: 'b + 60', tracks: [{ inst: 'pad', notes: [[2, 99, 'C4']] }] }]);
+  assert.deepEqual([m.sections[0].end, m.tracks[0].end], [10, 10]);
+  assert.deepEqual(m.tracks[0].notes.map((n) => [n.time, n.len]), [[4.1, 10 - 4.1]]);
 });
 
 test('sections go in order, inside the movie, and names are unique across them', () => {
@@ -94,6 +124,15 @@ test('sections go in order, inside the movie, and names are unique across them',
 test('beatAt counts from the current section, at its tempo, and from the movie between sections', () => {
   const tracks = [{ inst: 'kick', drums: 'x...' }];
   const m = inSections([{ from: 1, until: 2, bpm: 60, tracks }, { from: 'b', bpm: 90, tracks }]);
-  assert.deepEqual([0.5, 1, 1.5, 2.5, 3.1].map((T) => beatAt(m, T)), [1, 0, 0.5, 5, 0]);
-  assert.ok(Math.abs(beatAt(m, 5.1) - 3) < 1e-9);
+  assert.deepEqual([0.5, 1, 1.5, 2.5, 3.1].map((T) => beatAt(m, T, 10)), [1, 0, 0.5, 5, 0]);
+  // The preview shows the movie's end itself when it stops: the last section still plays there, but not one that ended before.
+  assert.equal(beatAt(m, 10, 10), (6.9 * 90) / 60);
+  assert.equal(beatAt(m, 2, 10), 4);
+});
+
+test('beatAt is a whole number on every frame that falls on a beat', () => {
+  const m = inSections([{ from: 'b', bpm: 120, tracks: [{ inst: 'kick', drums: 'x...' }] }]);
+  // At 30 fps scene b starts on frame 93, and a beat lasts 15 frames.
+  for (let beat = 0; beat < 13; beat++) assert.equal(beatAt(m, (93 + beat * 15) / 30, 10), beat);
+  assert.ok(Math.abs(beatAt(m, 94 / 30, 10) - 1 / 15) < 1e-9);
 });
