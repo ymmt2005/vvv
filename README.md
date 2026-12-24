@@ -200,6 +200,7 @@ npm test
 
 Unit tests run in Node.
 End-to-end tests render the fixture movies in `test/fixtures/` in headless Chrome, and decode the results with WebCodecs.
+CI runs them on every pull request, and draws every frame of the example.
 
 ## Third-party parts
 

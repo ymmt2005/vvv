@@ -128,7 +128,8 @@ test('the cover page plays the MP4 from disk, with its chapters, full page and f
     assert.equal(await page.locator('html').getAttribute('lang'), 'en');
 
     await page.click('#chapters li:nth-child(2) button');
-    await page.waitForFunction(() => /** @type {HTMLVideoElement} */ (document.getElementById('video')).currentTime >= 1.5);
+    // The page seeks to 1.5 s at once; a later time means that the video plays from there.
+    await page.waitForFunction(() => /** @type {HTMLVideoElement} */ (document.getElementById('video')).currentTime > 1.5);
     assert.equal(await page.locator('#chapters li.current .name').textContent(), CHAPTERS[1].title);
 
     const posterWidth = await page.evaluate(() => new Promise((ok) => {
@@ -139,6 +140,8 @@ test('the cover page plays the MP4 from disk, with its chapters, full page and f
     }));
     assert.equal(posterWidth, 320, 'the poster frame loads');
 
+    // Stop the video, so that its time changes only when the page seeks.
+    await page.evaluate(() => /** @type {HTMLVideoElement} */ (document.getElementById('video')).pause());
     // The arrow keys seek by 5 s, also after a click has put the focus on the seek bar.
     await page.click('#seek');
     const before = await page.evaluate(() => /** @type {HTMLVideoElement} */ (document.getElementById('video')).currentTime);
@@ -155,8 +158,8 @@ test('the cover page plays the MP4 from disk, with its chapters, full page and f
     assert.ok(!(await page.evaluate(() => document.body.classList.contains('full-page'))));
 
     await page.click('#full-screen');
-    await page.waitForFunction(() => document.fullscreenElement?.id === 'player');
-    assert.equal(await page.getAttribute('#full-screen', 'aria-pressed'), 'true');
+    // The page updates the button on fullscreenchange, which can come after fullscreenElement changes.
+    await page.waitForFunction(() => document.fullscreenElement?.id === 'player' && document.getElementById('full-screen')?.getAttribute('aria-pressed') === 'true');
     await page.keyboard.press('f');
     await page.waitForFunction(() => document.fullscreenElement === null);
     assert.deepEqual(errors, []);
