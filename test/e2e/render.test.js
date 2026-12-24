@@ -155,8 +155,8 @@ test('the cover page plays the MP4 from disk, with its chapters, full page and f
     assert.ok(!(await page.evaluate(() => document.body.classList.contains('full-page'))));
 
     await page.click('#full-screen');
-    await page.waitForFunction(() => document.fullscreenElement?.id === 'player');
-    assert.equal(await page.getAttribute('#full-screen', 'aria-pressed'), 'true');
+    // The page updates the button on fullscreenchange, which can come after fullscreenElement changes.
+    await page.waitForFunction(() => document.fullscreenElement?.id === 'player' && document.getElementById('full-screen')?.getAttribute('aria-pressed') === 'true');
     await page.keyboard.press('f');
     await page.waitForFunction(() => document.fullscreenElement === null);
     assert.deepEqual(errors, []);
