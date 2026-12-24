@@ -57,6 +57,28 @@ test('scenesAt crossfades only inside a transition', () => {
   assert.equal(scenesAt(tl, tl.duration + 10).cur.id, 'b');
 });
 
+test('a scene that starts on a frame is shown from that frame on, however its start adds up', () => {
+  const check = (fps, a, b, frame) => {
+    const tl = buildTimeline({ fps, scenes: [{ id: 'a', duration: a }, { id: 'b', duration: b }, { id: 'c', duration: 2 }] }, null);
+    assert.deepEqual([frame - 1, frame].map((f) => scenesAt(tl, f / fps).cur.id), ['b', 'c'], `${a} s + ${b} s at ${fps} fps`);
+  };
+  for (const fps of [24, 30, 60]) {
+    for (let a = 1; a < 40; a++) {
+      for (let b = 1; b < 40; b++) {
+        check(fps, a / fps, b / fps, a + b); // whole frames, such as 32 / 30 s
+        check(fps, Number((a / fps).toFixed(7)), b / fps, a + b);
+        if (((a + b) * fps) % 10 === 0) check(fps, a / 10, b / 10, ((a + b) * fps) / 10); // tenths, such as 1.1 + 2.2 s
+      }
+    }
+  }
+});
+
+test('a crossfade starts at 0 on the first frame of its scene, never below', () => {
+  const tl = buildTimeline({ scenes: [{ id: 'a', duration: 1.1 }, { id: 'b', duration: 2.2 }, { id: 'c', duration: 4, transition: 1 }] }, null);
+  const { cur, prev, mix } = scenesAt(tl, 99 / 30);
+  assert.deepEqual([cur.id, prev?.id, mix], ['c', 'b', 0]);
+});
+
 test('ids named after Object.prototype members are ordinary ids', () => {
   const s = { scenes: [{ id: 'constructor', lines: [{ id: 'toString', lang: 'en', text: 'hi' }, { id: '__proto__', lang: 'en', text: 'yo' }] }] };
   const tl = buildTimeline(s, { lines: JSON.parse('{"__proto__": {"duration": 1, "file": "__proto__.wav"}}') });

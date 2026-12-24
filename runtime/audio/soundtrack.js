@@ -8,6 +8,9 @@ import { beatsToSeconds, freq } from './music.js';
 
 export const SAMPLE_RATE = 48000;
 
+/** Seconds in which a section's tracks fade out after its end, so that a long release does not sound over the next section. */
+const SECTION_FADE = 0.15;
+
 /**
  * Render the whole soundtrack (narration clips, music and effects, mixed and limited) at 48 kHz stereo.
  * @param {{ timeline: import('../timeline.js').Timeline, music: import('./score.js').Music | null, voiceBase: string }} o
@@ -49,14 +52,25 @@ export async function renderSoundtrack({ timeline, music, voiceBase }) {
     const reverb = ctx.createConvolver();
     reverb.buffer = reverbImpulse(ctx);
     reverb.connect(musicBus);
-    const delay = ctx.createDelay(2);
-    delay.delayTime.value = beatsToSeconds(0.75, music.bpm);
-    const fb = ctx.createGain();
-    fb.gain.value = 0.32;
-    const dlp = ctx.createBiquadFilter();
-    dlp.frequency.value = 3000;
-    delay.connect(dlp).connect(fb).connect(delay);
-    delay.connect(musicBus);
+    // The echo repeats in time with the music, so each tempo has an echo of its own.
+    /** @type {Map<number, DelayNode>} */
+    const delays = new Map();
+    const delayFor = (bpm) => {
+      let delay = delays.get(bpm);
+      if (!delay) {
+        const seconds = beatsToSeconds(0.75, bpm);
+        delay = ctx.createDelay(seconds + 1); // the longest delay it can hold, with room to spare
+        delay.delayTime.value = seconds;
+        const fb = ctx.createGain();
+        fb.gain.value = 0.32;
+        const dlp = ctx.createBiquadFilter();
+        dlp.frequency.value = 3000;
+        delay.connect(dlp).connect(fb).connect(delay);
+        delay.connect(musicBus);
+        delays.set(bpm, delay);
+      }
+      return delay;
+    };
 
     const kit = new Kit(ctx);
     for (const tr of music.tracks) {
@@ -64,11 +78,16 @@ export async function renderSoundtrack({ timeline, music, voiceBase }) {
       const inst = instruments[tr.inst];
       const g = ctx.createGain();
       g.gain.value = tr.gain;
+      if (tr.end !== null) {
+        // Before the sends, so that the reverb and the echo ring out.
+        g.gain.setValueAtTime(tr.gain, tr.end);
+        g.gain.linearRampToValueAtTime(0, tr.end + SECTION_FADE);
+      }
       const pan = ctx.createStereoPanner();
       pan.pan.value = tr.pan;
       g.connect(pan).connect(musicBus);
       if (tr.reverb) { const s = ctx.createGain(); s.gain.value = tr.reverb; pan.connect(s).connect(reverb); }
-      if (tr.delay) { const s = ctx.createGain(); s.gain.value = tr.delay; pan.connect(s).connect(delay); }
+      if (tr.delay) { const s = ctx.createGain(); s.gain.value = tr.delay; pan.connect(s).connect(delayFor(tr.bpm)); }
       for (const n of tr.notes) {
         // A silent note would only make exponential ramps aim at zero, which Web Audio refuses.
         if (n.time >= timeline.duration || !(n.vel > 0)) continue;

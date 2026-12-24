@@ -189,14 +189,20 @@ export function timeOf(timeline, ref) {
   return { time: item.start + (sign === '-' ? -1 : 1) * Number(off ?? 0) };
 }
 
+/**
+ * Seconds by which two times that mean the same moment may differ. Times are sums of floating-point numbers, so a scene
+ * after 1.1 s and 2.2 s starts at 3.3000000000000003 s, just after the frame at 3.3 s that it belongs on.
+ */
+export const EPSILON = 1e-6;
+
 /** The scene shown at global time T, and the previous scene while a transition runs. */
 export function scenesAt(timeline, T) {
   const { scenes } = timeline;
-  let i = scenes.findIndex((s) => T < s.end);
+  let i = scenes.findIndex((s) => T < s.end - EPSILON);
   if (i < 0) i = scenes.length - 1;
   const cur = scenes[i];
   const prev = i > 0 && cur.transition > 0 && T < cur.start + cur.transition ? scenes[i - 1] : null;
-  const mix = prev ? (T - cur.start) / cur.transition : 1;
+  const mix = prev ? Math.max(0, T - cur.start) / cur.transition : 1;
   return { cur, prev, mix };
 }
 

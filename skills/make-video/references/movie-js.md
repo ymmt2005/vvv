@@ -56,6 +56,7 @@ It must depend only on `s`:
 | `lines` | All of the scene's lines. |
 | `notes(name)` | The notes of the `music.json` track with that `name`, each with `start` and `end` (scene-local seconds), `pitch` and `vel`. See [music.md](music.md#sounds-in-step-with-the-picture). |
 | `music` | The expanded score, or `null` without `music.json`. See [music.md](music.md#sounds-in-step-with-the-picture). |
+| `beat` | Beats of the music since its current section started, for motion on the beat; `null` without `music.json`. See [music.md](music.md#sounds-in-step-with-the-picture). |
 | `timeline` | The whole timeline: `scenes` (each with its `chapter` title or `null`), `lines`, `chapters` (each `{ title, start, end }`, in seconds from the movie's start), `duration`, `credits`. |
 
 Tie motion to the narration with `s.line(...)`: for example, show a card when its line starts, or move a character's mouth while `line.active`.
