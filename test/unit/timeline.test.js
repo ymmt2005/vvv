@@ -58,17 +58,25 @@ test('scenesAt crossfades only inside a transition', () => {
 });
 
 test('a scene that starts on a frame is shown from that frame on, however its start adds up', () => {
+  const check = (fps, a, b, frame) => {
+    const tl = buildTimeline({ fps, scenes: [{ id: 'a', duration: a }, { id: 'b', duration: b }, { id: 'c', duration: 2 }] }, null);
+    assert.deepEqual([frame - 1, frame].map((f) => scenesAt(tl, f / fps).cur.id), ['b', 'c'], `${a} s + ${b} s at ${fps} fps`);
+  };
   for (const fps of [24, 30, 60]) {
     for (let a = 1; a < 40; a++) {
       for (let b = 1; b < 40; b++) {
-        const tl = buildTimeline({ fps, scenes: [{ id: 'a', duration: a / 10 }, { id: 'b', duration: b / 10 }, { id: 'c', duration: 2 }] }, null);
-        const frame = Math.round(((a + b) / 10) * fps);
-        if (frame * 10 !== (a + b) * fps) continue; // c starts between two frames
-        assert.equal(scenesAt(tl, frame / fps).cur.id, 'c', `${a / 10} s + ${b / 10} s at ${fps} fps`);
-        assert.equal(scenesAt(tl, (frame - 1) / fps).cur.id, 'b');
+        check(fps, a / fps, b / fps, a + b); // whole frames, such as 32 / 30 s
+        check(fps, Number((a / fps).toFixed(7)), b / fps, a + b);
+        if (((a + b) * fps) % 10 === 0) check(fps, a / 10, b / 10, ((a + b) * fps) / 10); // tenths, such as 1.1 + 2.2 s
       }
     }
   }
+});
+
+test('a crossfade starts at 0 on the first frame of its scene, never below', () => {
+  const tl = buildTimeline({ scenes: [{ id: 'a', duration: 1.1 }, { id: 'b', duration: 2.2 }, { id: 'c', duration: 4, transition: 1 }] }, null);
+  const { cur, prev, mix } = scenesAt(tl, 99 / 30);
+  assert.deepEqual([cur.id, prev?.id, mix], ['c', 'b', 0]);
 });
 
 test('ids named after Object.prototype members are ordinary ids', () => {
@@ -115,11 +123,6 @@ test('timeOf reads seconds, and scene or line ids with an offset', () => {
   assert.deepEqual(timeOf(tl, ' a-1 + 1.25 '), { time: 1.75 });
   assert.deepEqual(timeOf(tl, 'bee'), { error: 'no scene or line "bee"', unknownId: 'bee' });
   assert.match(/** @type {any} */ (timeOf(tl, 'b +1')).error, /is not a time/);
-});
-
-test('timeOf gives the same time for every way to write it', () => {
-  const tl = buildTimeline({ scenes: [{ id: 'a', duration: 0.1 }, { id: 'b', duration: 0.7 }, { id: 'c', duration: 4 }] }, null);
-  assert.deepEqual(['c - 0.8', 'c - 0.1', 'b + 0.6', 'b + 0.2'].map((ref) => timeOf(tl, ref)), [{ time: 0 }, { time: 0.7 }, { time: 0.7 }, { time: 0.3 }]);
 });
 
 test('stripTags removes inline tags, keeping a space between Latin words and a line break', () => {

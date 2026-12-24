@@ -86,18 +86,29 @@ test('a beat that falls on the end of a section belongs to the next one, also wh
 
 test('sections may use any way to write the time of a scene', () => {
   const kick = { inst: 'kick', drums: 'x...' };
-  // As floating-point sums, scene c would start at 3.3000000000000003 s, and "c - 3.3" just off 0.
-  const m = expandMusic({ sections: [{ from: 'c - 3.3', until: 'c', tracks: [kick] }, { from: 3.3, tracks: [kick] }] }, scenes(1.1, 2.2, 4));
-  assert.deepEqual(m.sections.map((s) => [s.start, s.end]), [[0, 3.3], [3.3, 7.3]]);
-  assert.equal(expandMusic({ sections: [{ from: 'c - 0.8', tracks: [kick] }] }, scenes(0.1, 0.7, 4)).sections[0].start, 0);
+  // Scene c starts at 3.3000000000000003 s.
+  const m = expandMusic({ sections: [{ from: 'a', until: 'c', tracks: [kick] }, { from: 3.3, tracks: [kick] }] }, scenes(1.1, 2.2, 4));
+  assert.deepEqual(m.sections.map((s) => [s.start, s.end]), [[0, 3.3], [3.3, 1.1 + 2.2 + 4]]);
+  // "c - 0.8" is -1.1e-16 s, for a section and for a note of the movie's own tracks.
+  const early = expandMusic({ tracks: [{ inst: 'bell', at: 'c - 0.8', notes: [[0, 1, 'C5']] }], sections: [{ from: 'c - 0.8', tracks: [kick] }] }, scenes(0.1, 0.7, 4));
+  assert.deepEqual([early.sections[0].start, early.tracks[0].notes[0].time, early.warnings], [0, 0, []]);
+  // Two names for one time leave nothing in between.
+  assert.throws(() => expandMusic({ sections: [{ from: 3.3, tracks: [kick] }, { from: 'c', tracks: [kick] }] }, scenes(1.1, 2.2, 4)), /sections\[1\]\.from: 3\.30 s is not after/);
+  assert.throws(() => expandMusic({ sections: [{ from: 3.3, until: 'c', tracks: [kick] }] }, scenes(1.1, 2.2, 4)), /sections\[0\]\.until: 3\.30 s is not after/);
+});
+
+test('from and until of a track include and exclude a note at the same time, however it is written', () => {
+  const bell = (o) => expandMusic({ tracks: [{ inst: 'bell', unit: 'seconds', notes: [[1, 1, 'C5'], [3.3, 1, 'C5']], ...o }] }, scenes(1.1, 2.2, 4)).tracks[0].notes.map((n) => n.time);
+  assert.deepEqual(bell({ from: 'c' }), [3.3]);
+  assert.deepEqual(bell({ until: 'b + 2.2' }), [1]);
 });
 
 test('a note on the start of its section plays, and one on its end does not, when its time is a floating-point error off', () => {
   // 2.3 s less half a beat is 1.7999999999999998 s, and the section starts at 1.8 s.
   const lead = expandMusic({ bpm: 60, sections: [{ from: 'b', tracks: [{ inst: 'lead', at: 'b + 0.5', notes: [[-0.5, 1, 'C5']] }] }] }, scenes(1.8, 4));
   assert.deepEqual([lead.tracks[0].notes.map((n) => n.time), lead.warnings], [[1.8], []]);
-  // Eight beats at 100 bpm after 0.1 s are 4.8999999999999995 s, and the section ends at 4.9 s.
-  const end = expandMusic({ bpm: 100, sections: [{ from: 'b', until: 'c', tracks: [{ inst: 'lead', notes: [[0, 1, 'C5'], [8, 1, 'C5']] }] }] }, scenes(0.1, 4.8, 4));
+  // Half a beat after 0.1 s is 0.6 s, and the section ends at 0.1 + 0.1 + 0.4 = 0.6000000000000001 s.
+  const end = expandMusic({ bpm: 60, sections: [{ from: 'b', until: 'd', tracks: [{ inst: 'lead', notes: [[0, 1, 'C5'], [0.5, 1, 'C5']] }] }] }, scenes(0.1, 0.1, 0.4, 4));
   assert.deepEqual(end.tracks[0].notes.map((n) => n.time), [0.1]);
   // Three steps of 0.7 beats are 2.0999999999999996.
   const hat = inSections([{ from: 'b', tracks: [{ inst: 'hat', drums: 'x', step: 0.7, shift: -2.1 }] }]);
@@ -136,11 +147,13 @@ test('beatAt counts from the current section, at its tempo, and from the movie b
 });
 
 test('s.beat starts again on the first frame of a scene with a section, together with the picture', () => {
-  const tl = scenes(1.1, 2.2, 4);
   const kick = { inst: 'kick', drums: 'x...' };
-  const m = expandMusic({ bpm: 60, sections: [{ from: 'a', tracks: [kick] }, { from: 'c', tracks: [kick] }] }, tl);
-  const frame = (i) => [scenesAt(tl, i / 30).cur.id, beatAt(m, i / 30, tl.duration)];
-  assert.deepEqual([frame(98), frame(99)], [['b', 98 / 30], ['c', 0]]);
+  for (const [a, b, first] of [[1.1, 2.2, 99], [32 / 30, 1, 62], [1.0666667, 1, 62]]) {
+    const tl = scenes(a, b, 4);
+    const m = expandMusic({ bpm: 61, sections: [{ from: 'a', tracks: [kick] }, { from: 'c', tracks: [kick] }] }, tl);
+    const frame = (i) => [scenesAt(tl, i / 30).cur.id, beatAt(m, i / 30, tl.duration)];
+    assert.deepEqual([frame(first - 1), frame(first)], [['b', ((first - 1) / 30) * 61 / 60], ['c', 0]]);
+  }
 });
 
 test('beatAt is a whole number on every frame that falls on a beat', () => {

@@ -20,6 +20,16 @@ test('notes are timed from the scene start, and an unknown name is an error', ()
   assert.throws(() => stage(null).notesOf('barks', 0), /no track named/);
 });
 
+test('s.t is 0 on a first frame that falls a rounding error before the scene starts', () => {
+  let t;
+  const s = stage(null);
+  s.timeline = { width: 2, height: 2, duration: 9 };
+  s.movie = { scenes: { a: { draw: (_, info) => { t = info.t; } } } };
+  s.state = new Map();
+  s.drawScene({ save() {}, restore() {}, fillRect() {} }, { id: 'a', start: 1.1 + 2.2, end: 9, duration: 5.7, lines: [] }, 99 / 30);
+  assert.equal(t, 0);
+});
+
 test('s.beat counts the beats of the section that plays, and is null without music', () => {
   const beatOf = (music, T) => {
     let beat;

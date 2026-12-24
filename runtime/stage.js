@@ -123,7 +123,7 @@ export class Stage {
     g.save();
     g.fillStyle = this.movie.background ?? '#0b0f1a';
     g.fillRect(0, 0, w, h);
-    const t = T - scene.start;
+    const t = Math.max(0, T - scene.start); // a scene's first frame can fall a rounding error before its start
     const lines = scene.lines.map((l) => {
       const start = l.start - scene.start;
       const end = l.end - scene.start;

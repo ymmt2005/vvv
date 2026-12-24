@@ -71,12 +71,6 @@ export function lineId(sceneId, i) {
 }
 
 /**
- * A sum of times in seconds without its floating-point error, so that 1.1 + 2.2 is 3.3. A scene that starts on a frame
- * then starts at exactly that frame's time, and two ways to write one time are equal. Adding 0 turns -0 into 0.
- */
-const exact = (t) => Math.round(t * 1e9) / 1e9 + 0;
-
-/**
  * Place every scene and line on the timeline. Line lengths come from the voice clips,
  * or from an estimate (with a warning) for lines that have none yet.
  * @param {Script} script
@@ -144,7 +138,7 @@ export function buildTimeline(script, voice) {
     const duration = Math.max(s.duration ?? 0, spoken);
     if (!(duration > 0)) throw new Error(`scene "${s.id}" has neither lines nor a duration`);
     const scene = {
-      id: s.id, index, chapter: s.chapter?.trim() ?? null, start, end: exact(start + duration), duration,
+      id: s.id, index, chapter: s.chapter?.trim() ?? null, start, end: start + duration, duration,
       transition: index === 0 ? 0 : Math.min(s.transition ?? 0, duration / 2),
       lines: sceneLines,
     };
@@ -192,17 +186,23 @@ export function timeOf(timeline, ref) {
   const [, id, sign, off] = m;
   const item = timeline.scenes.find((s) => s.id === id) ?? timeline.lines.find((l) => l.id === id);
   if (!item) return { error: `no scene or line "${id}"`, unknownId: id };
-  return { time: exact(item.start + (sign === '-' ? -1 : 1) * Number(off ?? 0)) };
+  return { time: item.start + (sign === '-' ? -1 : 1) * Number(off ?? 0) };
 }
+
+/**
+ * Seconds by which two times that mean the same moment may differ. Times are sums of floating-point numbers, so a scene
+ * after 1.1 s and 2.2 s starts at 3.3000000000000003 s, just after the frame at 3.3 s that it belongs on.
+ */
+export const EPSILON = 1e-6;
 
 /** The scene shown at global time T, and the previous scene while a transition runs. */
 export function scenesAt(timeline, T) {
   const { scenes } = timeline;
-  let i = scenes.findIndex((s) => T < s.end);
+  let i = scenes.findIndex((s) => T < s.end - EPSILON);
   if (i < 0) i = scenes.length - 1;
   const cur = scenes[i];
   const prev = i > 0 && cur.transition > 0 && T < cur.start + cur.transition ? scenes[i - 1] : null;
-  const mix = prev ? (T - cur.start) / cur.transition : 1;
+  const mix = prev ? Math.max(0, T - cur.start) / cur.transition : 1;
   return { cur, prev, mix };
 }
 

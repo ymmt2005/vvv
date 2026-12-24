@@ -5,7 +5,7 @@
 // Pure code with no browser or Node APIs: the page plays the result, and vvv validate checks it.
 
 import { beatsToSeconds, chord, drums, midi, progression, roots, secondsToBeats } from './music.js';
-import { timeOf } from '../timeline.js';
+import { EPSILON, timeOf } from '../timeline.js';
 
 /**
  * @typedef {number | string} TimeRef  seconds from the movie's start, or "<scene or line id>", "<id> + 1.5", "<id> - 0.5"
@@ -40,9 +40,6 @@ export class MusicError extends Error {
     this.unknownId = o.unknownId ?? null;
   }
 }
-
-/** Tolerance, in seconds or beats, for floating-point errors in converting between the two: a note on a beat can come out just before it. */
-const EPSILON = 1e-6;
 
 /**
  * Seconds before a section's end in which its patterns start no notes. The beat on the end belongs to the next section,
@@ -88,20 +85,20 @@ export function expandMusic(spec, timeline) {
 function placeSections(specs, bpm, timeline) {
   const starts = specs.map((s, i) => {
     const start = resolveTime(s.from, timeline, `sections[${i}].from`);
-    if (start < 0 || start >= timeline.duration) {
+    if (start < -EPSILON || start >= timeline.duration - EPSILON) {
       throw new MusicError(`sections[${i}].from`, `${start.toFixed(2)} s is outside the movie, which lasts ${timeline.duration.toFixed(2)} s`);
     }
-    return start;
+    return Math.max(0, start);
   });
   return specs.map((s, i) => {
     const start = starts[i];
     const next = starts[i + 1] ?? timeline.duration;
-    if (next <= start) throw new MusicError(`sections[${i + 1}].from`, `${next.toFixed(2)} s is not after the start of sections[${i}], ${start.toFixed(2)} s`);
+    if (next <= start + EPSILON) throw new MusicError(`sections[${i + 1}].from`, `${next.toFixed(2)} s is not after the start of sections[${i}], ${start.toFixed(2)} s`);
     let end = next;
     if (s.until !== undefined) {
       const until = resolveTime(s.until, timeline, `sections[${i}].until`);
       checkOrder(start, until, `sections[${i}]`);
-      if (until > next && i + 1 < specs.length) throw new MusicError(`sections[${i}].until`, `${until.toFixed(2)} s is after the start of sections[${i + 1}], ${next.toFixed(2)} s`);
+      if (until > next + EPSILON && i + 1 < specs.length) throw new MusicError(`sections[${i}].until`, `${until.toFixed(2)} s is after the start of sections[${i + 1}], ${next.toFixed(2)} s`);
       end = Math.min(until, next);
     }
     return { name: s.name ?? null, start, end, bpm: s.bpm ?? bpm };
@@ -110,7 +107,7 @@ function placeSections(specs, bpm, timeline) {
 
 /** Refuse an until that is not after its from, for the track or section at path. */
 function checkOrder(from, until, path) {
-  if (until <= from) throw new MusicError(`${path}.until`, `${until.toFixed(2)} s is not after from, ${from.toFixed(2)} s`);
+  if (until <= from + EPSILON) throw new MusicError(`${path}.until`, `${until.toFixed(2)} s is not after from, ${from.toFixed(2)} s`);
 }
 
 /**
@@ -147,18 +144,18 @@ function expandTracks(specs, prefix, { bpm, section, timeline, warnings, names }
       const base = at('at') ?? origin;
       const toSec = tr.unit === 'seconds' ? (x) => x : sec;
       notes = tr.notes.map(([t, len, pitch, vel], j) => ({ time: base + toSec(t), len: toSec(len), pitch: pitches(pitch, `${path}.notes[${j}]`), vel: vel ?? 0.8 }));
-      notes = notes.filter((n) => (from === null || n.time >= from) && (until === null || n.time < until));
+      notes = notes.filter((n) => (from === null || n.time >= from - EPSILON) && (until === null || n.time < until - EPSILON));
       if (section) {
         const plays = (n) => n.time >= section.start - EPSILON && n.time < section.end - EPSILON;
         const outside = notes.filter((n) => !plays(n)).length;
         if (outside) warnings.push(`${path}: ${outside} note(s) start outside the section, ${section.start.toFixed(2)}–${section.end.toFixed(2)} s, and do not play`);
         notes = notes.filter(plays);
       } else {
-        const early = notes.filter((n) => n.time < 0).length;
-        const late = notes.filter((n) => n.time >= timeline.duration).length;
+        const early = notes.filter((n) => n.time < -EPSILON).length;
+        const late = notes.filter((n) => n.time >= timeline.duration - EPSILON).length;
         if (early) warnings.push(`${path}: ${early} note(s) start before the movie does, and do not play`);
         if (late) warnings.push(`${path}: ${late} note(s) start after the movie ends at ${timeline.duration.toFixed(2)} s, and do not play`);
-        notes = notes.filter((n) => n.time >= 0);
+        notes = notes.filter((n) => n.time >= -EPSILON);
       }
     } else {
       // Patterns run on the beat grid from the start of the movie or section; from and until snap to the nearest beat.
@@ -189,8 +186,8 @@ function expandTracks(specs, prefix, { bpm, section, timeline, warnings, names }
  * @param {number} duration the movie's; a section that ends there still plays at that time, which the preview shows when it stops
  */
 export function beatAt(music, T, duration) {
-  const section = music.sections.find((s) => T >= s.start && (T < s.end || s.end >= duration));
-  const beat = section ? secondsToBeats(T - section.start, section.bpm) : secondsToBeats(T, music.bpm);
+  const section = music.sections.find((s) => T >= s.start - EPSILON && (T < s.end - EPSILON || s.end >= duration - EPSILON));
+  const beat = section ? secondsToBeats(Math.max(0, T - section.start), section.bpm) : secondsToBeats(T, music.bpm);
   // On a beat, return the whole number, so that beat % 1 is 0 there and not 0.999….
   const whole = Math.round(beat);
   return Math.abs(beat - whole) < EPSILON ? whole : beat;
