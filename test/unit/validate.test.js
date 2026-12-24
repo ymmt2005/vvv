@@ -71,6 +71,19 @@ test('music.json is checked against script.json: its times must name real scenes
   assert.deepEqual(twice.errors, ['music.json: tracks[1].name: "x" is also the name of tracks[0]']);
 });
 
+test('sections are checked like the rest of the score, with paths that name the section', async () => {
+  const check = async (music) => validateFiles(await movie(SCRIPT, music));
+  const pad = { inst: 'pad', progression: ['C'] };
+  assert.deepEqual((await check({ sections: [{ from: 'title', tracks: [pad] }] })).errors, []);
+  assert.deepEqual((await check({ bpm: 90 })).errors, ['music.json: (top level): a score needs tracks, sections or both']);
+  assert.deepEqual((await check({ sections: [{ from: 'title', bmp: 90, tracks: [pad] }] })).errors,
+    ['music.json: sections[0]: unknown field "bmp"; did you mean "bpm"?']);
+  assert.deepEqual((await check({ sections: [{ from: 'titel', tracks: [pad] }] })).errors,
+    ['music.json: sections[0].from: no scene or line "titel" in script.json; did you mean "title"?']);
+  assert.deepEqual((await check({ sections: [{ from: 0, tracks: [{ inst: 'pad', progression: ['Cmj7'] }] }] })).errors,
+    ['music.json: sections[0].tracks[0].progression[0]: unknown chord quality "mj7" in "Cmj7"']);
+});
+
 test('the example movie is valid', async () => {
   const r = await validateFiles(join(ROOT, 'examples', 'wonderful-day'));
   assert.deepEqual(r.errors, []);
@@ -95,6 +108,7 @@ test('the reference docs list exactly the fields of the schemas', async () => {
   const music = JSON.parse(await readFile(join(ROOT, 'schema', 'music.schema.json'), 'utf8'));
   assert.deepEqual(await docFields('music.md', 'The score'), fields(music));
   assert.deepEqual(await docFields('music.md', 'Tracks'), fields(music.$defs.track));
+  assert.deepEqual(await docFields('music.md', 'Sections'), fields(music.$defs.section));
   assert.deepEqual((await docFields('music.md', 'Instruments')), [...music.$defs.track.properties.inst.enum].sort());
 });
 

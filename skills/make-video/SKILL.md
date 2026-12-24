@@ -135,6 +135,7 @@ and in other languages, the stress of ordinary words.
 ### 6. Compose the music (`music.json`)
 
 Write the score: a chord progression on `pad` or `keys`, a bass line, drums for a playful video, and sound effects at the moments they belong to, timed by their scene or line.
+When parts of the movie differ in mood, give each part a section with a tempo and style of its own.
 
 Read [references/music.md](references/music.md) for the fields and the instruments, then run `vvv validate <dir>`.
 It checks the score against `script.json` too, such as the scenes and lines that its times name.

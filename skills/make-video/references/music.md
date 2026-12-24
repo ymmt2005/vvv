@@ -29,7 +29,8 @@ Patterns repeat to the end of the movie by themselves, and a time can name a sce
 | `gain` | `0.8` | Music level under the narration. |
 | `duck` | `0.45` | Music level while someone speaks, as a fraction of `gain`. |
 | `fadeOut` | `1.5` | Seconds of fade at the end of the movie. |
-| `tracks` | | The tracks. |
+| `tracks` | | Tracks that play over the whole movie. |
+| `sections` | | Parts of the movie with music of their own. See [Sections](#sections). A score needs `tracks`, `sections` or both. |
 
 ## Tracks
 
@@ -46,7 +47,7 @@ Its notes come from exactly one of `notes`, `progression`, `roots` and `drums`.
 | `from`, `until` | all | Play only the notes that start at or after `from`, and before `until`. See [Times](#times). |
 | `notes` | | Notes as `[at, length, pitch, velocity]`, in beats from `at`. `velocity` runs from 0 to 1 and defaults to 0.8. |
 | `unit` | `notes` | `"seconds"` measures the notes in seconds instead of beats, which suits sound effects. |
-| `at` | `notes` | When the track's notes count from. Default 0, the start of the movie. |
+| `at` | `notes` | When the track's notes count from. Default: the start of the movie, or of the track's section. |
 | `progression` | | Chord symbols, each held for `beats`, repeated to the end of the movie. |
 | `roots` | | Chord symbols, played as a bass line on their roots. A slash chord plays its bass note, so `"C"`, `"G/B"`, `"Am"` walks down. |
 | `drums` | | A pattern, one character per `step`: `x` a hit, `o` a soft hit, `.` a rest. `"x...x...x...x..."` is a kick on every beat. |
@@ -58,8 +59,45 @@ Its notes come from exactly one of `notes`, `progression`, `roots` and `drums`.
 | `shift` | `progression`, `roots`, `drums` | Beats to move every note by; 0.5 puts a pulse on the off-beat. |
 | `length` | `progression`, `roots`, `drums` | Every note's length in beats, for a shorter, more staccato sound. |
 
-Patterns (`progression`, `roots` and `drums`) run on the beat grid from the start of the movie.
+Patterns (`progression`, `roots` and `drums`) run on the beat grid from the start of the movie, or of their [section](#sections).
 Their `from` and `until` snap to the nearest beat, so a part that enters at a scene still enters on the beat.
+
+## Sections
+
+A section is a part of the movie with its own music, such as funk for one scene and a bossa nova for the next.
+Without sections, all patterns share one tempo and count their beats from the start of the movie, so a part that enters at a scene can start in the middle of a bar.
+A section has a tempo of its own, and its first beat falls exactly on its start.
+
+```json
+{
+  "bpm": 100,
+  "tracks": [
+    { "inst": "swell", "unit": "seconds", "at": "languages - 1.2", "notes": [[0, 1.2, "C4", 0.7]] }
+  ],
+  "sections": [
+    { "from": "intro", "name": "house", "bpm": 124, "tracks": [
+      { "inst": "kick", "drums": "x...x...x...x..." },
+      { "inst": "keys", "progression": ["F", "G", "Em7", "Am7"], "style": "pulse", "step": 1, "shift": 0.5 }
+    ] },
+    { "from": "languages", "name": "bossa nova", "bpm": 136, "tracks": [
+      { "inst": "keys", "progression": ["Dm9", "G9", "Cmaj9", "Am7"], "style": "pulse", "step": 1.5 }
+    ] }
+  ]
+}
+```
+
+| Field | Default | Meaning |
+|---|---|---|
+| `from` | required | When the section starts, and its first beat falls. See [Times](#times). |
+| `until` | the next section's start, or the movie's end | When the section ends. An earlier end leaves a pause before the next section. |
+| `name` | none | A name for `movie.js`, which finds it in `s.music.sections`. |
+| `bpm` | the score's `bpm` | The section's tempo. |
+| `tracks` | required | The section's tracks, with the same fields as any track. |
+
+- Sections go in order, and do not overlap.
+- A section plays only its own part of the movie. A note held past the section's end stops there, and a note that starts outside the section does not play.
+- In a section, `at` defaults to the section's start, and `from` and `until` of a track snap to the section's beats.
+- The tracks at the top level play on through every section, at the score's `bpm`. Put sounds there that cross from one section into the next, such as a `swell` that leads into a scene.
 
 ## Times
 
@@ -110,13 +148,22 @@ const jumping = barks.some((b) => s.t >= b && s.t < b + 0.3);
 ```
 
 `s.music` holds the whole expanded score, or `null` without `music.json`.
-It has `bpm` and `tracks`, and each track has `inst`, `name` and `notes`.
+It has `bpm`, `tracks` and `sections`.
+`tracks` holds the tracks of the sections too; each has `inst`, `name`, `bpm` and `notes`.
 A note there has `time` and `len` in seconds from the start of the movie, `pitch` (an array of MIDI numbers) and `vel`.
-Use it for motion on the beat: one beat lasts `60 / s.music.bpm` seconds.
+Each of the `sections` has `name`, `bpm`, `start` and `end`, in seconds from the start of the movie.
+
+For motion on the beat, use `s.beat`: the beats since the current section started, or since the movie started where no section plays.
+It follows the tempo of the section, and it is `null` without `music.json`.
+
+```js
+const pulse = 1 - (s.beat % 1); // 1 on each beat, falling to 0
+```
 
 ## Choosing the music
 
 Match the tone of the brief.
 A business video wants a slow tempo (90–100 bpm), `pad` with soft `keys` and `bass`, and no drums; a single `bell` can mark the logo.
 A playful video can take `pluck`, drums, faster tempos and sound effects.
+When the parts of a video differ in mood, give each a [section](#sections) with a style of its own; keep their keys close, so that the changes sound smooth.
 Keep the music under the voice: the narration carries the message.

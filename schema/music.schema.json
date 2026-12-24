@@ -5,9 +5,6 @@
   "description": "The music and sound effects of a VVV movie. skills/make-video/references/music.md explains every field.",
   "type": "object",
   "additionalProperties": false,
-  "required": [
-    "tracks"
-  ],
   "properties": {
     "$schema": {
       "type": "string"
@@ -36,9 +33,18 @@
       "minimum": 0
     },
     "tracks": {
+      "description": "Tracks that play over the whole movie.",
       "type": "array",
       "items": {
         "$ref": "#/$defs/track"
+      }
+    },
+    "sections": {
+      "description": "Parts of the movie with music of their own, in order.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/section"
       }
     }
   },
@@ -113,6 +119,41 @@
         "type": "string",
         "pattern": "^[A-G][#b]?[^/]*(/[A-G][#b]?)?$",
         "description": "A chord symbol such as \"Am7\", \"Fmaj7\" or \"C/E\"."
+      }
+    },
+    "section": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "from",
+        "tracks"
+      ],
+      "properties": {
+        "from": {
+          "$ref": "#/$defs/time"
+        },
+        "until": {
+          "$ref": "#/$defs/time"
+        },
+        "name": {
+          "description": "A name for movie.js, such as the style of the music.",
+          "type": "string",
+          "minLength": 1
+        },
+        "bpm": {
+          "description": "Tempo in beats per minute.",
+          "type": "number",
+          "minimum": 20,
+          "maximum": 300
+        },
+        "tracks": {
+          "description": "Tracks that play in this section. Their beats count from its start.",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/track"
+          }
+        }
       }
     },
     "track": {

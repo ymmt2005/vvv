@@ -6,6 +6,7 @@
 import { captionAt, scenesAt } from './timeline.js';
 import { text, textWarnings } from './text.js';
 import { clamp, outCubic, seg } from './ease.js';
+import { beatAt } from './audio/score.js';
 
 /**
  * @typedef {import('./timeline.js').Timeline} Timeline
@@ -15,7 +16,7 @@ import { clamp, outCubic, seg } from './ease.js';
  * @typedef {{ start: number, end: number, pitch: number[], vel: number }} LocalNote
  * @typedef {{ t: number, d: number, p: number, T: number, w: number, h: number, scene: TimedScene,
  *   lines: LocalLine[], line: (key: string | number) => LocalLine, notes: (name: string) => LocalNote[],
- *   timeline: Timeline, music: Music | null, state: any }} DrawInfo
+ *   timeline: Timeline, music: Music | null, beat: number | null, state: any }} DrawInfo
  * @typedef {{ setup?: (s: SetupInfo) => any, draw: (g: CanvasRenderingContext2D, s: DrawInfo) => void }} SceneDef
  * @typedef {{ scene: TimedScene, timeline: Timeline, music: Music | null, w: number, h: number, three: (opts?: object) => Promise<any>,
  *   image: (url: string) => Promise<HTMLImageElement> }} SetupInfo
@@ -132,6 +133,7 @@ export class Stage {
     /** @type {DrawInfo} */
     const info = {
       t, d: scene.duration, p: clamp(t / scene.duration), T, w, h, scene, lines, timeline: this.timeline, music: this.music,
+      beat: this.music ? beatAt(this.music, T) : null,
       line: (key) => {
         const l = typeof key === 'number' ? lines[key] : byId.get(key);
         if (!l) throw new Error(`scene "${scene.id}" has no line "${key}"`);
