@@ -71,6 +71,12 @@ export function lineId(sceneId, i) {
 }
 
 /**
+ * A sum of times in seconds without its floating-point error, so that 1.1 + 2.2 is 3.3. A scene that starts on a frame
+ * then starts at exactly that frame's time, and two ways to write one time are equal. Adding 0 turns -0 into 0.
+ */
+const exact = (t) => Math.round(t * 1e9) / 1e9 + 0;
+
+/**
  * Place every scene and line on the timeline. Line lengths come from the voice clips,
  * or from an estimate (with a warning) for lines that have none yet.
  * @param {Script} script
@@ -138,7 +144,7 @@ export function buildTimeline(script, voice) {
     const duration = Math.max(s.duration ?? 0, spoken);
     if (!(duration > 0)) throw new Error(`scene "${s.id}" has neither lines nor a duration`);
     const scene = {
-      id: s.id, index, chapter: s.chapter?.trim() ?? null, start, end: start + duration, duration,
+      id: s.id, index, chapter: s.chapter?.trim() ?? null, start, end: exact(start + duration), duration,
       transition: index === 0 ? 0 : Math.min(s.transition ?? 0, duration / 2),
       lines: sceneLines,
     };
@@ -186,7 +192,7 @@ export function timeOf(timeline, ref) {
   const [, id, sign, off] = m;
   const item = timeline.scenes.find((s) => s.id === id) ?? timeline.lines.find((l) => l.id === id);
   if (!item) return { error: `no scene or line "${id}"`, unknownId: id };
-  return { time: item.start + (sign === '-' ? -1 : 1) * Number(off ?? 0) };
+  return { time: exact(item.start + (sign === '-' ? -1 : 1) * Number(off ?? 0)) };
 }
 
 /** The scene shown at global time T, and the previous scene while a transition runs. */

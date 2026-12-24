@@ -41,7 +41,7 @@ export class MusicError extends Error {
   }
 }
 
-/** Tolerance, in seconds or beats, for rounding errors: times are sums of floating-point numbers, so two ways to write one time can differ slightly. */
+/** Tolerance, in seconds or beats, for floating-point errors in converting between the two: a note on a beat can come out just before it. */
 const EPSILON = 1e-6;
 
 /**
@@ -101,7 +101,7 @@ function placeSections(specs, bpm, timeline) {
     if (s.until !== undefined) {
       const until = resolveTime(s.until, timeline, `sections[${i}].until`);
       checkOrder(start, until, `sections[${i}]`);
-      if (until > next + EPSILON && i + 1 < specs.length) throw new MusicError(`sections[${i}].until`, `${until.toFixed(2)} s is after the start of sections[${i + 1}], ${next.toFixed(2)} s`);
+      if (until > next && i + 1 < specs.length) throw new MusicError(`sections[${i}].until`, `${until.toFixed(2)} s is after the start of sections[${i + 1}], ${next.toFixed(2)} s`);
       end = Math.min(until, next);
     }
     return { name: s.name ?? null, start, end, bpm: s.bpm ?? bpm };
@@ -154,11 +154,11 @@ function expandTracks(specs, prefix, { bpm, section, timeline, warnings, names }
         if (outside) warnings.push(`${path}: ${outside} note(s) start outside the section, ${section.start.toFixed(2)}–${section.end.toFixed(2)} s, and do not play`);
         notes = notes.filter(plays);
       } else {
-        const early = notes.filter((n) => n.time < -EPSILON).length;
+        const early = notes.filter((n) => n.time < 0).length;
         const late = notes.filter((n) => n.time >= timeline.duration).length;
         if (early) warnings.push(`${path}: ${early} note(s) start before the movie does, and do not play`);
         if (late) warnings.push(`${path}: ${late} note(s) start after the movie ends at ${timeline.duration.toFixed(2)} s, and do not play`);
-        notes = notes.filter((n) => n.time >= -EPSILON);
+        notes = notes.filter((n) => n.time >= 0);
       }
     } else {
       // Patterns run on the beat grid from the start of the movie or section; from and until snap to the nearest beat.

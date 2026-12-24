@@ -57,6 +57,20 @@ test('scenesAt crossfades only inside a transition', () => {
   assert.equal(scenesAt(tl, tl.duration + 10).cur.id, 'b');
 });
 
+test('a scene that starts on a frame is shown from that frame on, however its start adds up', () => {
+  for (const fps of [24, 30, 60]) {
+    for (let a = 1; a < 40; a++) {
+      for (let b = 1; b < 40; b++) {
+        const tl = buildTimeline({ fps, scenes: [{ id: 'a', duration: a / 10 }, { id: 'b', duration: b / 10 }, { id: 'c', duration: 2 }] }, null);
+        const frame = Math.round(((a + b) / 10) * fps);
+        if (frame * 10 !== (a + b) * fps) continue; // c starts between two frames
+        assert.equal(scenesAt(tl, frame / fps).cur.id, 'c', `${a / 10} s + ${b / 10} s at ${fps} fps`);
+        assert.equal(scenesAt(tl, (frame - 1) / fps).cur.id, 'b');
+      }
+    }
+  }
+});
+
 test('ids named after Object.prototype members are ordinary ids', () => {
   const s = { scenes: [{ id: 'constructor', lines: [{ id: 'toString', lang: 'en', text: 'hi' }, { id: '__proto__', lang: 'en', text: 'yo' }] }] };
   const tl = buildTimeline(s, { lines: JSON.parse('{"__proto__": {"duration": 1, "file": "__proto__.wav"}}') });
@@ -101,6 +115,11 @@ test('timeOf reads seconds, and scene or line ids with an offset', () => {
   assert.deepEqual(timeOf(tl, ' a-1 + 1.25 '), { time: 1.75 });
   assert.deepEqual(timeOf(tl, 'bee'), { error: 'no scene or line "bee"', unknownId: 'bee' });
   assert.match(/** @type {any} */ (timeOf(tl, 'b +1')).error, /is not a time/);
+});
+
+test('timeOf gives the same time for every way to write it', () => {
+  const tl = buildTimeline({ scenes: [{ id: 'a', duration: 0.1 }, { id: 'b', duration: 0.7 }, { id: 'c', duration: 4 }] }, null);
+  assert.deepEqual(['c - 0.8', 'c - 0.1', 'b + 0.6', 'b + 0.2'].map((ref) => timeOf(tl, ref)), [{ time: 0 }, { time: 0.7 }, { time: 0.7 }, { time: 0.3 }]);
 });
 
 test('stripTags removes inline tags, keeping a space between Latin words and a line break', () => {
